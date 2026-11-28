@@ -34,4 +34,7 @@ public interface ApiService {
 
     @POST("atualizar_usuario.php")
     Call<okhttp3.ResponseBody> atualizarUsuario(@Body AtualizarUsuarioDto data);
+
+    @GET("listar_posts.php")
+    Call<List<PostResponseDto>> listarPosts();
 }

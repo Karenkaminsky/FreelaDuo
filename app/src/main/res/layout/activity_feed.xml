@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 1. POST DA KAREN (MANTIDO) -->
+            <!-- 1. POST DA Miguel -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -81,7 +81,6 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <!-- Cabeçalho do Autor -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -92,7 +91,7 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/perfilkaren"
+                            android:src="@drawable/miguel"
                             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
 
                         <LinearLayout
@@ -105,7 +104,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Karen Kaminsky"
+                                android:text="Antônio Miguel Leão"
                                 android:textColor="#FFFFFF"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
@@ -113,7 +112,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Estagiária de TI | Estudante de Informática"
+                                android:text="Desenvolvedor Front-end Jr. | Foco em Tecnologia"
                                 android:textColor="#A0B0C0"
                                 android:textSize="12sp" />
 
@@ -126,13 +125,12 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Texto da Postagem -->
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="Hoje foi um dia de muito aprendizado! 🚀\nTive a oportunidade de trabalhar em um novo projeto na empresa, onde pude colocar em prática alguns conhecimentos de suporte técnico."
+                        android:text="Hoje foi um dia de muito aprendizado! 🚀\nTive a oportunidade de trabalhar em um novo projeto front-end na empresa, onde pude colocar em prática meus conhecimentos em desenvolvimento"
                         android:textColor="#E0E6ED"
                         android:textSize="14sp" />
 
@@ -140,12 +138,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="#TI #SuporteTécnico #Aprendizado #Tecnologia"
+                        android:text="web e UX.\n\n#Frontend #JavaScript #TI #DesenvolvimentoWeb"
                         android:textColor="#00D2A0"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
-                    <!-- Card Interno de Destaque do Projeto -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -177,7 +174,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Projeto Interno"
+                                    android:text="Sprint Front-end"
                                     android:textColor="#00D2A0"
                                     android:textSize="12sp" />
 
@@ -185,7 +182,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Melhorias no processo de suporte técnico"
+                                    android:text="Implementação de componentes em React/JavaScript"
                                     android:textColor="#FFFFFF"
                                     android:textSize="13sp"
                                     android:textStyle="bold" />
@@ -201,7 +198,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Estatísticas -->
                     <RelativeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1107,6 +1103,14 @@
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <!-- POSTS DINÂMICOS (vindos do servidor) -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerViewFeedDinamico"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
 
         </LinearLayout>
     </ScrollView>

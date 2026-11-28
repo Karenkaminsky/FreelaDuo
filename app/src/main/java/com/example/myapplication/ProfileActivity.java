@@ -3,11 +3,15 @@ package com.example.myapplication;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Base64;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageButton;
@@ -29,6 +33,9 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -37,29 +44,22 @@ public class ProfileActivity extends AppCompatActivity {
 
     private ShapeableImageView imgProfile;
     private FloatingActionButton btnChangePhoto;
-
     private TextInputEditText edtName, edtTitle, edtBio;
-
     private MaterialButton btnSaveProfile, btnLogout, btnViewPlans;
     private Button btnDeleteAccount;
     private ImageButton btnBack;
-
-    // Elementos do topo
-    private TextView txtUserBadge;
-    private TextView txtTituloTopo;
-
-    // Elementos visuais do plano
+    private TextView txtUserBadge, txtTituloTopo;
     private TextView txtCurrentPlan, txtPlanLabel, txtPlanBadge;
     private ImageView imgCurrentPlanIcon;
     private LinearLayout containerPlanIcon;
     private MaterialCardView cardPlan;
 
     private Uri selectedImageUri;
+    private String fotoBase64Atual = null; // Guarda a foto convertida
     private boolean isDataChanged = false;
 
     private static final String PREFS_PLANOS = "FreelaDuoPlanos";
     private static final String CHAVE_PLANO = "plano_atual";
-
     private static final int ROXO = Color.rgb(192, 132, 252);
     private static final int ROXO_FUNDO = Color.rgb(41, 32, 68);
     private static final int ROXO_BOTAO = Color.rgb(37, 32, 68);
@@ -68,23 +68,23 @@ public class ProfileActivity extends AppCompatActivity {
     private static final int DOURADO_CARD = Color.rgb(33, 31, 26);
 
     private final ActivityResultLauncher<String> galleryLauncher =
-            registerForActivityResult(
-                    new ActivityResultContracts.GetContent(),
-                    uri -> {
-                        if (uri != null) {
-                            selectedImageUri = uri;
-                            imgProfile.setImageURI(uri);
-                            isDataChanged = true;
-                            Toast.makeText(this, "Foto atualizada! Lembre-se de salvar.", Toast.LENGTH_SHORT).show();
-                        }
-                    }
-            );
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    selectedImageUri = uri;
+                    imgProfile.setImageURI(uri);
+                    isDataChanged = true;
+                    // Converte para Base64 em background
+                    converterParaBase64(uri);
+                    Toast.makeText(this, "Foto selecionada! Lembre-se de salvar.", Toast.LENGTH_SHORT).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_profile);
 
+        // Binds...
         imgProfile = findViewById(R.id.imgProfile);
         btnChangePhoto = findViewById(R.id.btnChangePhoto);
         edtName = findViewById(R.id.edtName);
@@ -95,10 +95,8 @@ public class ProfileActivity extends AppCompatActivity {
         btnDeleteAccount = findViewById(R.id.btnDeleteAccount);
         btnBack = findViewById(R.id.btnBack);
         btnViewPlans = findViewById(R.id.btnViewPlans);
-
         txtUserBadge = findViewById(R.id.txtUserBadge);
         txtTituloTopo = findViewById(R.id.txtTituloTopo);
-
         cardPlan = findViewById(R.id.cardPlan);
         txtCurrentPlan = findViewById(R.id.txtCurrentPlan);
         txtPlanLabel = findViewById(R.id.txtPlanLabel);
@@ -114,29 +112,60 @@ public class ProfileActivity extends AppCompatActivity {
         btnChangePhoto.setOnClickListener(v -> galleryLauncher.launch("image/*"));
         btnSaveProfile.setOnClickListener(v -> saveUserProfile());
         btnLogout.setOnClickListener(v -> confirmLogout());
-
         btnDeleteAccount.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Excluir Conta")
-                    .setMessage("Tem certeza que deseja excluir sua conta permanentemente? Esta ação não pode ser desfeita.")
+                    .setMessage("Tem certeza que deseja excluir sua conta permanentemente?")
                     .setPositiveButton("Sim, excluir", (dialog, which) -> executarExclusaoConta())
                     .setNegativeButton("Cancelar", null)
                     .show();
         });
-
-        btnViewPlans.setOnClickListener(v -> {
-            Intent intent = new Intent(ProfileActivity.this, PlanosActivity.class);
-            startActivity(intent);
-        });
-
+        btnViewPlans.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, PlanosActivity.class)));
         btnBack.setOnClickListener(v -> finish());
-
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
-            public void handleOnBackPressed() {
-                finish();
-            }
+            public void handleOnBackPressed() { finish(); }
         });
+    }
+
+    // === MÉTODO PARA CONVERTER A IMAGEM PARA BASE64 (REDIMENSIONADA) ===
+    private void converterParaBase64(Uri uri) {
+        try {
+            InputStream inputStream = getContentResolver().openInputStream(uri);
+            Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
+
+            // Redimensiona para no máximo 800px (para não estourar o banco)
+            int maxSize = 800;
+            int width = bitmap.getWidth();
+            int height = bitmap.getHeight();
+            if (width > maxSize || height > maxSize) {
+                float ratio = Math.min((float) maxSize / width, (float) maxSize / height);
+                bitmap = Bitmap.createScaledBitmap(bitmap, (int) (width * ratio), (int) (height * ratio), true);
+            }
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+            byte[] bytes = baos.toByteArray();
+            fotoBase64Atual = Base64.encodeToString(bytes, Base64.DEFAULT);
+            inputStream.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Erro ao processar imagem.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void carregarFotoDoServidor(String base64) {
+        if (base64 != null && !base64.isEmpty()) {
+            try {
+                byte[] decodedString = Base64.decode(base64, Base64.DEFAULT);
+                Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
+                imgProfile.setImageBitmap(decodedByte);
+            } catch (Exception e) {
+                imgProfile.setImageResource(R.drawable.outline_account_circle_24);
+            }
+        } else {
+            imgProfile.setImageResource(R.drawable.outline_account_circle_24);
+        }
     }
 
     private void verificarTipoConta() {
@@ -146,18 +175,15 @@ public class ProfileActivity extends AppCompatActivity {
         if ("Empresa".equalsIgnoreCase(tipoConta)) {
             if (txtUserBadge != null) txtUserBadge.setText("✦ EMPRESA");
             if (txtTituloTopo != null) txtTituloTopo.setText("Perfil Corporativo");
-
-            // Deixa a foto visível, mas com ícone de usuário
-            imgProfile.setImageResource(R.drawable.outline_account_circle_24);
-            btnChangePhoto.setVisibility(View.VISIBLE);
-
         } else {
             if (txtUserBadge != null) txtUserBadge.setText("✦ FREELANCER");
             if (txtTituloTopo != null) txtTituloTopo.setText("Meu Perfil");
-
-            imgProfile.setImageResource(R.drawable.perfilkaren);
-            btnChangePhoto.setVisibility(View.VISIBLE);
         }
+
+        // Carrega a foto que está salva no SharedPreferences (para não piscar)
+        String fotoSalva = pref.getString("foto_perfil", null);
+        carregarFotoDoServidor(fotoSalva);
+        btnChangePhoto.setVisibility(View.VISIBLE);
     }
 
     @Override
@@ -171,7 +197,6 @@ public class ProfileActivity extends AppCompatActivity {
         SharedPreferences preferencias = getSharedPreferences(PREFS_PLANOS, MODE_PRIVATE);
         String plano = preferencias.getString(CHAVE_PLANO, "gratuito");
         boolean premium = plano.equals("premium");
-
         if (premium) {
             txtCurrentPlan.setText("Plano Premium");
             imgCurrentPlanIcon.setImageResource(R.drawable.outline_diamond_24);
@@ -202,10 +227,9 @@ public class ProfileActivity extends AppCompatActivity {
     private void loadUserProfile() {
         SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
         String nome = pref.getString("nome", "Usuário");
-        String tipo = pref.getString("tipo_conta", "Freelancer");
-
         edtName.setText(nome);
 
+        String tipo = pref.getString("tipo_conta", "Freelancer");
         if ("Empresa".equalsIgnoreCase(tipo)) {
             edtTitle.setText("Empresa Parceira");
             edtBio.setText("Empresa focada em inovação e contratação de talentos.");
@@ -218,16 +242,10 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void setupChangeListeners() {
         TextWatcher watcher = new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                isDataChanged = true;
-            }
-            @Override
-            public void afterTextChanged(Editable s) {}
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { isDataChanged = true; }
+            @Override public void afterTextChanged(Editable s) {}
         };
-
         edtName.addTextChangedListener(watcher);
         edtTitle.addTextChangedListener(watcher);
         edtBio.addTextChangedListener(watcher);
@@ -240,7 +258,6 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
-        // Remove o foco dos campos
         edtName.clearFocus();
         edtTitle.clearFocus();
         edtBio.clearFocus();
@@ -253,7 +270,8 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
-        AtualizarUsuarioDto dto = new AtualizarUsuarioDto(idUsuario, name, null, null, null);
+        // Envia o Base64 se uma nova foto foi escolhida
+        AtualizarUsuarioDto dto = new AtualizarUsuarioDto(idUsuario, name, null, null, null, fotoBase64Atual);
 
         btnSaveProfile.setEnabled(false);
         btnSaveProfile.setText("Salvando...");
@@ -264,9 +282,10 @@ public class ProfileActivity extends AppCompatActivity {
                 btnSaveProfile.setEnabled(true);
                 btnSaveProfile.setText("Salvar alterações");
                 if (response.isSuccessful()) {
-                    // Atualiza o nome salvo no celular
                     pref.edit().putString("nome", name).apply();
-                    // MENSAGEM AJUSTADA AQUI (Sem o "no banco")
+                    if (fotoBase64Atual != null) {
+                        pref.edit().putString("foto_perfil", fotoBase64Atual).apply();
+                    }
                     Toast.makeText(ProfileActivity.this, "Perfil atualizado com sucesso!", Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(ProfileActivity.this, "Erro ao atualizar o perfil.", Toast.LENGTH_SHORT).show();
@@ -294,7 +313,6 @@ public class ProfileActivity extends AppCompatActivity {
     private void logoutUser() {
         SharedPreferences preferences = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
         preferences.edit().clear().apply();
-
         Intent intent = new Intent(ProfileActivity.this, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
@@ -304,36 +322,27 @@ public class ProfileActivity extends AppCompatActivity {
     private void executarExclusaoConta() {
         SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
         int idUsuario = pref.getInt("user_id", -1);
-
-        if (idUsuario == -1) {
-            Toast.makeText(this, "Erro: Usuário não encontrado na sessão.", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (idUsuario == -1) return;
 
         DeletarUsuarioDto dto = new DeletarUsuarioDto(idUsuario);
-        ApiService api = ApiClient.getApiService();
-
-        api.deletarUsuario(dto).enqueue(new Callback<Void>() {
+        ApiClient.getApiService().deletarUsuario(dto).enqueue(new Callback<Void>() {
             @Override
             public void onResponse(Call<Void> call, Response<Void> response) {
                 if (response.isSuccessful()) {
                     Toast.makeText(ProfileActivity.this, "Conta excluída com sucesso!", Toast.LENGTH_SHORT).show();
-
                     pref.edit().clear().apply();
                     getSharedPreferences(PREFS_PLANOS, MODE_PRIVATE).edit().clear().apply();
-
                     Intent intent = new Intent(ProfileActivity.this, MainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
                 } else {
-                    Toast.makeText(ProfileActivity.this, "Erro ao excluir conta. Tente novamente.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ProfileActivity.this, "Erro ao excluir conta.", Toast.LENGTH_SHORT).show();
                 }
             }
-
             @Override
             public void onFailure(Call<Void> call, Throwable t) {
-                Toast.makeText(ProfileActivity.this, "Erro de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ProfileActivity.this, "Erro de conexão.", Toast.LENGTH_SHORT).show();
             }
         });
     }

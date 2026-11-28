@@ -1,27 +1,197 @@
-
 package com.example.myapplication;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.util.Base64;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class FeedActivity extends AppCompatActivity {
+
+    private RecyclerView recyclerViewDinamico;
+    private PostAdapter adapter;
+    private final List<PostResponseDto> listaPosts = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_feed);
 
-        // Configura o menu inferior
         BottomNavigationHelper.configurar(this, R.id.nav_home);
 
-        // Ajusta a cor da logo "Duo" para SlateBlue
         TextView txtLogoDuo = findViewById(R.id.txtLogoDuo);
+        if (txtLogoDuo != null) txtLogoDuo.setTextColor(Color.parseColor("#6A5ACD"));
 
-        if (txtLogoDuo != null) {
-            txtLogoDuo.setTextColor(Color.parseColor("#6A5ACD"));
+        recyclerViewDinamico = findViewById(R.id.recyclerViewFeedDinamico);
+        recyclerViewDinamico.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new PostAdapter(listaPosts);
+        recyclerViewDinamico.setAdapter(adapter);
+
+        carregarPostsDoServidor();
+    }
+
+    private void carregarPostsDoServidor() {
+        ApiClient.getApiService().listarPosts().enqueue(new Callback<List<PostResponseDto>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<PostResponseDto>> call, @NonNull Response<List<PostResponseDto>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    listaPosts.clear();
+                    listaPosts.addAll(response.body());
+                    adapter.notifyDataSetChanged();
+                }
+            }
+            @Override
+            public void onFailure(@NonNull Call<List<PostResponseDto>> call, @NonNull Throwable t) {}
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        BottomNavigationHelper.atualizarAbaSelecionada(this, R.id.nav_home);
+        carregarPostsDoServidor();
+    }
+
+    private void confirmarExclusao(PostResponseDto post, int position) {
+        new AlertDialog.Builder(this)
+                .setTitle("Excluir post")
+                .setMessage("Tem certeza que deseja excluir este post?\nEssa ação é permanente e não será possível recuperá-lo.")
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Excluir", (dialog, which) -> {
+                    ApiClient.getApiService().deletarPost(post.getId_post()).enqueue(new Callback<Void>() {
+                        @Override
+                        public void onResponse(Call<Void> call, Response<Void> response) {
+                            if (response.isSuccessful()) {
+                                listaPosts.remove(position);
+                                adapter.notifyItemRemoved(position);
+                                Toast.makeText(FeedActivity.this, "Post excluído!", Toast.LENGTH_SHORT).show();
+                            } else {
+                                Toast.makeText(FeedActivity.this, "Erro ao excluir no servidor.", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                        @Override
+                        public void onFailure(Call<Void> call, Throwable t) {
+                            Toast.makeText(FeedActivity.this, "Falha de conexão.", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .show();
+    }
+
+    private class PostAdapter extends RecyclerView.Adapter<PostAdapter.VH> {
+        private final List<PostResponseDto> posts;
+        PostAdapter(List<PostResponseDto> posts) { this.posts = posts; }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_post_dinamico, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            PostResponseDto p = posts.get(position);
+            h.tvAutorNome.setText(p.getNome() != null ? p.getNome() : "Usuário");
+            h.tvAutorTipo.setText(p.getTipo_conta() != null ? p.getTipo_conta() : "");
+            h.tvPostConteudo.setText(p.getConteudo() != null ? p.getConteudo() : "");
+            h.tvPostData.setText(formatarData(p.getData_postagem()));
+
+            // Carrega foto do autor
+            if (p.getFoto_perfil() != null && !p.getFoto_perfil().isEmpty()) {
+                h.imgAutorPost.setImageBitmap(decodificarBase64(p.getFoto_perfil()));
+            } else {
+                h.imgAutorPost.setImageResource(R.drawable.outline_account_circle_24);
+            }
+
+            // Carrega imagem do post (se tiver)
+            if (p.getImagem_post() != null && !p.getImagem_post().isEmpty()) {
+                h.imgPost.setVisibility(View.VISIBLE);
+                h.imgPost.setImageBitmap(decodificarBase64(p.getImagem_post()));
+            } else {
+                h.imgPost.setVisibility(View.GONE);
+            }
+
+            h.btnMenuPost.setOnClickListener(v -> confirmarExclusao(p, position));
+        }
+
+        @Override
+        public int getItemCount() { return posts.size(); }
+
+        class VH extends RecyclerView.ViewHolder {
+            TextView tvAutorNome, tvAutorTipo, tvPostData, tvPostConteudo;
+            ImageButton btnMenuPost;
+            com.google.android.material.imageview.ShapeableImageView imgAutorPost;
+            ImageView imgPost;
+
+            VH(@NonNull View itemView) {
+                super(itemView);
+                tvAutorNome    = itemView.findViewById(R.id.tvAutorNome);
+                tvAutorTipo    = itemView.findViewById(R.id.tvAutorTipo);
+                tvPostData     = itemView.findViewById(R.id.tvPostData);
+                tvPostConteudo = itemView.findViewById(R.id.tvPostConteudo);
+                btnMenuPost    = itemView.findViewById(R.id.btnMenuPost);
+                imgAutorPost   = itemView.findViewById(R.id.imgAutorPost);
+                imgPost        = itemView.findViewById(R.id.imgPost);
+            }
+        }
+    }
+
+    private Bitmap decodificarBase64(String base64) {
+        try {
+            byte[] decodedString = Base64.decode(base64, Base64.DEFAULT);
+            return BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String formatarData(String dataRaw) {
+        if (dataRaw == null || dataRaw.isEmpty()) return "Agora • 🌐";
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+            Date dataPost = sdf.parse(dataRaw);
+            if (dataPost == null) return dataRaw + " • 🌐";
+
+            long diffMs = System.currentTimeMillis() - dataPost.getTime();
+            long diffMin = diffMs / (1000 * 60);
+            long diffHoras = diffMs / (1000 * 60 * 60);
+            long diffDias = diffMs / (1000 * 60 * 60 * 24);
+
+            if (diffMin < 60) {
+                if (diffMin < 1) return "Agora • 🌐";
+                SimpleDateFormat sdfHora = new SimpleDateFormat("dd.MM.yyyy - HH'h'mm", Locale.getDefault());
+                String dataFormatada = sdfHora.format(dataPost);
+                return dataFormatada + " • 🌐 (" + diffMin + " min)";
+            }
+            if (diffHoras < 24) return "Há " + diffHoras + " h • 🌐";
+            if (diffDias == 1) return "1 dia • 🌐";
+            return diffDias + " dias • 🌐";
+        } catch (Exception e) {
+            return dataRaw + " • 🌐";
         }
     }
 }

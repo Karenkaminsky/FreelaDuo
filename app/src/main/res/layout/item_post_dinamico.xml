@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="16dp"
+    app:cardBackgroundColor="#0D192B"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="2dp"
+    app:strokeWidth="0dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+    <!-- Cabeçalho do Autor -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/imgAutorPost"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/outline_account_circle_24"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvAutorNome"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="Nome do Autor" />
+
+                <TextView
+                    android:id="@+id/tvAutorTipo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#A0B0C0"
+                    android:textSize="12sp"
+                    tools:text="Freelancer" />
+
+                <TextView
+                    android:id="@+id/tvPostData"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#6A7B95"
+                    android:textSize="11sp"
+                    tools:text="2 h • 🌐" />
+            </LinearLayout>
+
+            <!-- TRÊS PONTINHOS -->
+            <ImageButton
+                android:id="@+id/btnMenuPost"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Opções do post"
+                android:src="@android:drawable/ic_menu_more"
+                app:tint="#A0B0C0" />
+        </LinearLayout>
+
+        <!-- Texto do Post -->
+        <TextView
+            android:id="@+id/tvPostConteudo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="#E0E6ED"
+            android:textSize="14sp"
+            tools:text="Conteúdo do post..." />
+
+        <!-- IMAGEM DO POST -->
+        <ImageView
+            android:id="@+id/imgPost"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="12dp"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            tools:visibility="visible"
+            tools:srcCompat="@tools:sample/backgrounds/scenic" />
+
+        <!-- Rodapé de Ações -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="#1E324D" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Curtir"
+                android:textColor="#A0B0C0"
+                android:textSize="8sp"
+                app:icon="@drawable/curtir"
+                app:iconPadding="4dp"
+                app:iconSize="20dp"
+                app:iconTint="#A0B0C0" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="16dp"
+                android:background="#1E324D" />
+
+            <Button
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Comentar"
+                android:textColor="#A0B0C0"
+                android:textSize="8sp"
+                app:icon="@drawable/comentar"
+                app:iconPadding="4dp"
+                app:iconSize="20dp"
+                app:iconTint="#A0B0C0" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="16dp"
+                android:background="#1E324D" />
+
+            <Button
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Compartilhar"
+                android:textColor="#A0B0C0"
+                android:textSize="8sp"
+                app:icon="@drawable/compartilhar"
+                app:iconPadding="4dp"
+                app:iconSize="20dp"
+                app:iconTint="#A0B0C0" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

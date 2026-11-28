@@ -6,6 +6,8 @@ import retrofit2.Call;
 import retrofit2.http.Body;
 import retrofit2.http.GET; // Necessário para o @GET
 import retrofit2.http.POST;
+import retrofit2.http.DELETE;
+import retrofit2.http.Query;
 
 public interface ApiService {
 
@@ -37,4 +39,8 @@ public interface ApiService {
 
     @GET("listar_posts.php")
     Call<List<PostResponseDto>> listarPosts();
+
+    @DELETE("deletar_post.php")
+    Call<Void> deletarPost(@Query("id_post") int idPost);
+
 }

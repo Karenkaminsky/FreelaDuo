@@ -33,7 +33,6 @@ public class PlanosActivity extends AppCompatActivity {
 
         // Recuperar plano salvo
         preferencias = getSharedPreferences(PREFS_PLANOS, MODE_PRIVATE);
-
         planoAtual = preferencias.getString(CHAVE_PLANO, "gratuito");
 
         // Atualizar aparência dos planos
@@ -45,49 +44,38 @@ public class PlanosActivity extends AppCompatActivity {
         // Selecionar plano Gratuito
         btnPlanoGratuito.setOnClickListener(v -> {
             salvarPlano("gratuito");
-
-            Toast.makeText(this,
-                    "Plano Gratuito selecionado!",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Plano Gratuito selecionado!", Toast.LENGTH_SHORT).show();
+            finish(); // Fecha a tela e volta para o Perfil
         });
 
         // Selecionar plano Premium
         btnEscolherPremium.setOnClickListener(v -> {
             salvarPlano("premium");
-
-            Toast.makeText(this,
-                    "Plano Premium selecionado com sucesso!",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Plano Premium selecionado com sucesso!", Toast.LENGTH_SHORT).show();
+            finish(); // Fecha a tela e volta para o Perfil
         });
     }
 
     // Salvar escolha do usuário
     private void salvarPlano(String novoPlano) {
-
         planoAtual = novoPlano;
-
         preferencias.edit()
                 .putString(CHAVE_PLANO, planoAtual)
                 .apply();
-
         atualizarBotoes();
     }
 
     // Atualizar conforme o plano selecionado
     private void atualizarBotoes() {
-
         boolean gratuitoAtivo = planoAtual.equals("gratuito");
 
         btnPlanoGratuito.setEnabled(!gratuitoAtivo);
         btnEscolherPremium.setEnabled(gratuitoAtivo);
 
         if (gratuitoAtivo) {
-
             btnPlanoGratuito.setText("Plano em utilização");
             btnEscolherPremium.setText("Conhecer plano Premium");
-
         } else {
-
             btnPlanoGratuito.setText("Voltar ao plano Gratuito");
             btnEscolherPremium.setText("Plano em utilização");
         }

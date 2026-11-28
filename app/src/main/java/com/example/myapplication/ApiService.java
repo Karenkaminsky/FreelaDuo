@@ -31,4 +31,7 @@ public interface ApiService {
     // Criar um novo projeto
     @POST("projetos.php")
     Call<ResponseBody> criarProjeto(@Body Projeto projeto);
+
+    @POST("atualizar_usuario.php")
+    Call<okhttp3.ResponseBody> atualizarUsuario(@Body AtualizarUsuarioDto data);
 }

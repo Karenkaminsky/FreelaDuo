@@ -240,8 +240,46 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
-        isDataChanged = false;
-        Toast.makeText(this, "Perfil atualizado com sucesso!", Toast.LENGTH_LONG).show();
+        // Remove o foco dos campos
+        edtName.clearFocus();
+        edtTitle.clearFocus();
+        edtBio.clearFocus();
+
+        SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
+        int idUsuario = pref.getInt("user_id", -1);
+
+        if (idUsuario == -1) {
+            Toast.makeText(this, "Sessão inválida. Faça login novamente.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        AtualizarUsuarioDto dto = new AtualizarUsuarioDto(idUsuario, name, null, null, null);
+
+        btnSaveProfile.setEnabled(false);
+        btnSaveProfile.setText("Salvando...");
+
+        ApiClient.getApiService().atualizarUsuario(dto).enqueue(new Callback<okhttp3.ResponseBody>() {
+            @Override
+            public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                btnSaveProfile.setEnabled(true);
+                btnSaveProfile.setText("Salvar alterações");
+                if (response.isSuccessful()) {
+                    // Atualiza o nome salvo no celular
+                    pref.edit().putString("nome", name).apply();
+                    // MENSAGEM AJUSTADA AQUI (Sem o "no banco")
+                    Toast.makeText(ProfileActivity.this, "Perfil atualizado com sucesso!", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(ProfileActivity.this, "Erro ao atualizar o perfil.", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                btnSaveProfile.setEnabled(true);
+                btnSaveProfile.setText("Salvar alterações");
+                Toast.makeText(ProfileActivity.this, "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void confirmLogout() {

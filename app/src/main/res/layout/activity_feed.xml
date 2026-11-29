@@ -65,6 +65,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- POSTS DINÂMICOS (vindos do servidor) -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerViewFeedDinamico"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
+
             <!-- 1. POST DA Miguel -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -138,7 +146,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="web e UX.\n\n#Frontend #JavaScript #TI #DesenvolvimentoWeb"
+                        android:text="#Frontend #JavaScript #TI #DesenvolvimentoWeb"
                         android:textColor="#00D2A0"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -191,7 +199,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
-                                    android:text="Implementação de um novo fluxo de atendimento."
+                                    android:text="Criação de interfaces dinâmicas e reutilizáveis com foco em performance."
                                     android:textColor="#A0B0C0"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -1103,15 +1111,6 @@
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- POSTS DINÂMICOS (vindos do servidor) -->
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerViewFeedDinamico"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
-
         </LinearLayout>
     </ScrollView>
 

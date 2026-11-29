@@ -71,7 +71,7 @@
                 android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Opções do post"
-                android:src="@android:drawable/ic_menu_more"
+                android:src="@drawable/outline_app_registration_24"
                 app:tint="#A0B0C0" />
         </LinearLayout>
 

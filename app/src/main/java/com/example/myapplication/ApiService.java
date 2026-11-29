@@ -51,4 +51,7 @@ public interface ApiService {
 
     @GET("listar_mensagens_chat.php")
     Call<List<MensagemPrivadaDto>> listarMensagensChat(@Query("id_remetente") int idRemetente, @Query("id_destinatario") int idDestinatario);
+
+    @GET("listar_contatos.php")
+    Call<List<ContatoDto>> listarContatos(@Query("id_usuario") int idUsuario);
 }

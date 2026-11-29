@@ -1,17 +1,24 @@
 package com.example.myapplication;
 
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.util.Base64;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -34,7 +41,7 @@ public class ChatPrivadoActivity extends AppCompatActivity {
     private ImageButton btnVoltar;
 
     private int meuId, contatoId;
-    private String nomeContato;
+    private String nomeContato, fotoContatoBase64, minhaFotoBase64;
     private MensagemAdapter adapter;
     private final List<MensagemPrivadaDto> listaMensagens = new ArrayList<>();
 
@@ -45,9 +52,11 @@ public class ChatPrivadoActivity extends AppCompatActivity {
 
         SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
         meuId = pref.getInt("user_id", -1);
+        minhaFotoBase64 = pref.getString("foto_perfil", null); // Pega sua foto
 
         contatoId = getIntent().getIntExtra("id_contato", -1);
         nomeContato = getIntent().getStringExtra("nome_contato");
+        fotoContatoBase64 = getIntent().getStringExtra("foto_contato");
         if (nomeContato == null) nomeContato = "Usuário";
 
         txtNomeContato = findViewById(R.id.txtNomeContato);
@@ -84,7 +93,7 @@ public class ChatPrivadoActivity extends AppCompatActivity {
             }
             @Override
             public void onFailure(Call<List<MensagemPrivadaDto>> call, Throwable t) {
-                Toast.makeText(ChatPrivadoActivity.this, "Erro ao carregar mensagens.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ChatPrivadoActivity.this, "Erro ao carregar.", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -114,6 +123,22 @@ public class ChatPrivadoActivity extends AppCompatActivity {
         });
     }
 
+    // Função para excluir a mensagem
+    private void confirmarExclusao(MensagemPrivadaDto msg) {
+        new AlertDialog.Builder(this)
+                .setTitle("Excluir mensagem")
+                .setMessage("Deseja apagar esta mensagem?")
+                .setPositiveButton("Sim", (dialog, which) -> {
+                    // Aqui você chamaria a API para deletar a mensagem do banco
+                    // Como não fizemos o endpoint de deletar mensagem, vamos só remover da tela por enquanto
+                    listaMensagens.remove(msg);
+                    adapter.notifyDataSetChanged();
+                    Toast.makeText(this, "Mensagem removida!", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Não", null)
+                .show();
+    }
+
     private class MensagemAdapter extends RecyclerView.Adapter<MensagemAdapter.VH> {
         private final List<MensagemPrivadaDto> msgs;
 
@@ -122,24 +147,8 @@ public class ChatPrivadoActivity extends AppCompatActivity {
         @NonNull
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            LinearLayout layout = new LinearLayout(parent.getContext());
-            layout.setLayoutParams(new RecyclerView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            layout.setPadding(8, 8, 8, 8);
-
-            TextView texto = new TextView(parent.getContext());
-            texto.setPadding(24, 16, 24, 16);
-            texto.setTextSize(14);
-            texto.setTextColor(android.graphics.Color.WHITE);
-
-            // Parâmetros para o TextView ficar dentro da LinearLayout
-            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            texto.setLayoutParams(textParams);
-
-            layout.addView(texto);
-
-            return new VH(layout, texto);
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_mensagem_chat, parent, false);
+            return new VH(v);
         }
 
         @Override
@@ -149,34 +158,69 @@ public class ChatPrivadoActivity extends AppCompatActivity {
 
             boolean isMinha = (m.getId_remetente() == meuId);
 
-            // Pega os parâmetros da LinearLayout que envolve o texto
-            LinearLayout.LayoutParams layoutParams = (LinearLayout.LayoutParams) h.layout.getLayoutParams();
+            RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) h.texto.getLayoutParams();
 
             if (isMinha) {
-                layoutParams.gravity = Gravity.END;
-            } else {
-                layoutParams.gravity = Gravity.START;
-            }
-            h.layout.setLayoutParams(layoutParams);
+                // Configuração para mensagens do usuário logado (Direita)
+                params.addRule(RelativeLayout.ALIGN_PARENT_END, RelativeLayout.TRUE);
+                params.removeRule(RelativeLayout.RIGHT_OF);
+                params.removeRule(RelativeLayout.END_OF);
+                params.setMargins(40, 0, 0, 0);
 
-            // Arredondar os cantos do balão
-            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-            shape.setColor(isMinha ? android.graphics.Color.parseColor("#6A5ACD") : android.graphics.Color.parseColor("#1E324D"));
+                h.imgEsquerda.setVisibility(View.GONE);
+                h.imgDireita.setVisibility(View.VISIBLE);
+                carregarImagem(h.imgDireita, minhaFotoBase64);
+            } else {
+                // Configuração para mensagens da empresa (Esquerda)
+                params.removeRule(RelativeLayout.ALIGN_PARENT_END);
+                params.addRule(RelativeLayout.END_OF, R.id.imgFotoEsquerda);
+                params.setMargins(8, 0, 40, 0);
+
+                h.imgDireita.setVisibility(View.GONE);
+                h.imgEsquerda.setVisibility(View.VISIBLE);
+                carregarImagem(h.imgEsquerda, fotoContatoBase64);
+            }
+            h.texto.setLayoutParams(params);
+
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(isMinha ? Color.parseColor("#6A5ACD") : Color.parseColor("#1E324D"));
             shape.setCornerRadius(30);
             h.texto.setBackground(shape);
+
+            // Clique longo para excluir
+            h.texto.setOnLongClickListener(v -> {
+                confirmarExclusao(m);
+                return true;
+            });
         }
 
         @Override
         public int getItemCount() { return msgs.size(); }
 
         class VH extends RecyclerView.ViewHolder {
-            LinearLayout layout;
             TextView texto;
-            VH(@NonNull View itemView, TextView texto) {
+            ImageView imgEsquerda, imgDireita;
+
+            VH(@NonNull View itemView) {
                 super(itemView);
-                this.layout = (LinearLayout) itemView;
-                this.texto = texto;
+                this.texto = itemView.findViewById(R.id.txtMensagemBalao);
+                this.imgEsquerda = itemView.findViewById(R.id.imgFotoEsquerda);
+                this.imgDireita = itemView.findViewById(R.id.imgFotoDireita);
             }
+        }
+    }
+
+    private void carregarImagem(ImageView imageView, String base64) {
+        if (base64 != null && !base64.isEmpty() && !base64.equals("vazio")) {
+            try {
+                byte[] decodedString = Base64.decode(base64, Base64.DEFAULT);
+                Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
+                imageView.setImageBitmap(decodedByte);
+            } catch (Exception e) {
+                imageView.setImageResource(R.drawable.logo);
+            }
+        } else {
+            imageView.setImageResource(R.drawable.logo);
         }
     }
 }

@@ -18,7 +18,7 @@
         android:layout_below="@id/headerChat"
         android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
-        android:text="Mensagens Privadas"
+        android:text="Conversar com Empresas"
         android:textColor="#FFFFFF"
         android:textSize="20sp"
         android:textStyle="bold" />

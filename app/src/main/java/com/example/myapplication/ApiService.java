@@ -1,10 +1,10 @@
 package com.example.myapplication;
 
-import java.util.List; // Necessário para o List<Projeto>
+import java.util.List;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
-import retrofit2.http.GET; // Necessário para o @GET
+import retrofit2.http.GET;
 import retrofit2.http.POST;
 import retrofit2.http.DELETE;
 import retrofit2.http.Query;
@@ -38,7 +38,7 @@ public interface ApiService {
     Call<okhttp3.ResponseBody> atualizarUsuario(@Body AtualizarUsuarioDto data);
 
     @GET("listar_posts.php")
-    Call<List<PostResponseDto>> listarPosts();
+    Call<List<PostResponseDto>> listarPosts(@Query("id_usuario") int idUsuario);
 
     @DELETE("deletar_post.php")
     Call<Void> deletarPost(@Query("id_post") int idPost);
@@ -54,4 +54,7 @@ public interface ApiService {
 
     @GET("listar_contatos.php")
     Call<List<ContatoDto>> listarContatos(@Query("id_usuario") int idUsuario);
+
+    @POST("curtir_post.php")
+    Call<okhttp3.ResponseBody> curtirPost(@Body CurtidaDto data);
 }

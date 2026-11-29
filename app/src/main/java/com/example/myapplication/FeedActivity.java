@@ -1,5 +1,7 @@
 package com.example.myapplication;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -8,6 +10,7 @@ import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -54,7 +57,10 @@ public class FeedActivity extends AppCompatActivity {
     }
 
     private void carregarPostsDoServidor() {
-        ApiClient.getApiService().listarPosts().enqueue(new Callback<List<PostResponseDto>>() {
+        SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
+        int meuId = pref.getInt("user_id", -1);
+
+        ApiClient.getApiService().listarPosts(meuId).enqueue(new Callback<List<PostResponseDto>>() {
             @Override
             public void onResponse(@NonNull Call<List<PostResponseDto>> call, @NonNull Response<List<PostResponseDto>> response) {
                 if (response.isSuccessful() && response.body() != null) {
@@ -115,26 +121,59 @@ public class FeedActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull VH h, int position) {
             PostResponseDto p = posts.get(position);
+
             h.tvAutorNome.setText(p.getNome() != null ? p.getNome() : "Usuário");
             h.tvAutorTipo.setText(p.getTipo_conta() != null ? p.getTipo_conta() : "");
             h.tvPostConteudo.setText(p.getConteudo() != null ? p.getConteudo() : "");
             h.tvPostData.setText(formatarData(p.getData_postagem()));
 
             // Carrega foto do autor
-            if (p.getFoto_perfil() != null && !p.getFoto_perfil().isEmpty()) {
+            if (p.getFoto_perfil() != null && !p.getFoto_perfil().isEmpty() && !p.getFoto_perfil().equals("vazio")) {
                 h.imgAutorPost.setImageBitmap(decodificarBase64(p.getFoto_perfil()));
             } else {
                 h.imgAutorPost.setImageResource(R.drawable.outline_account_circle_24);
             }
 
             // Carrega imagem do post (se tiver)
-            if (p.getImagem_post() != null && !p.getImagem_post().isEmpty()) {
+            if (p.getImagem_post() != null && !p.getImagem_post().isEmpty() && !p.getImagem_post().equals("vazio")) {
                 h.imgPost.setVisibility(View.VISIBLE);
                 h.imgPost.setImageBitmap(decodificarBase64(p.getImagem_post()));
             } else {
                 h.imgPost.setVisibility(View.GONE);
             }
 
+            if (p.getEu_curti() == 1) {
+                // Coração Vermelho
+                h.btnCurtirPost.getCompoundDrawablesRelative()[0].setColorFilter(Color.parseColor("#FF4B4B"), android.graphics.PorterDuff.Mode.SRC_IN);
+                h.btnCurtirPost.setTextColor(Color.parseColor("#FF4B4B"));
+
+            }else {
+                // Coração Cinza
+                h.btnCurtirPost.getCompoundDrawablesRelative()[0].setColorFilter(Color.parseColor("#A0B0C0"), android.graphics.PorterDuff.Mode.SRC_IN);
+                h.btnCurtirPost.setTextColor(Color.parseColor("#A0B0C0"));
+            }
+
+            // Ação de clicar no botão (fora do if/else, para funcionar sempre)
+            h.btnCurtirPost.setOnClickListener(v -> {
+                SharedPreferences pref = v.getContext().getSharedPreferences("FreelaDuoPrefs", Context.MODE_PRIVATE);
+                int meuId = pref.getInt("user_id", -1);
+
+                CurtidaDto dto = new CurtidaDto(p.getId_post(), meuId);
+                ApiClient.getApiService().curtirPost(dto).enqueue(new Callback<okhttp3.ResponseBody>() {
+                    @Override
+                    public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                        if (response.isSuccessful()) {
+                            carregarPostsDoServidor(); // Recarrega o feed para atualizar a cor e o contador
+                        }
+                    }
+                    @Override
+                    public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                        Toast.makeText(v.getContext(), "Erro de conexão.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+
+            // Clique nos três pontinhos
             h.btnMenuPost.setOnClickListener(v -> confirmarExclusao(p, position));
         }
 
@@ -146,6 +185,7 @@ public class FeedActivity extends AppCompatActivity {
             ImageButton btnMenuPost;
             com.google.android.material.imageview.ShapeableImageView imgAutorPost;
             ImageView imgPost;
+            Button btnCurtirPost;
 
             VH(@NonNull View itemView) {
                 super(itemView);
@@ -156,6 +196,7 @@ public class FeedActivity extends AppCompatActivity {
                 btnMenuPost    = itemView.findViewById(R.id.btnMenuPost);
                 imgAutorPost   = itemView.findViewById(R.id.imgAutorPost);
                 imgPost        = itemView.findViewById(R.id.imgPost);
+                btnCurtirPost  = itemView.findViewById(R.id.btnCurtirPost);
             }
         }
     }

@@ -111,6 +111,7 @@
             android:orientation="horizontal">
 
             <Button
+                android:id="@+id/btnCurtirPost"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

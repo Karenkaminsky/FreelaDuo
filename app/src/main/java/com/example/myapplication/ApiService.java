@@ -57,4 +57,12 @@ public interface ApiService {
 
     @POST("curtir_post.php")
     Call<okhttp3.ResponseBody> curtirPost(@Body CurtidaDto data);
+    @GET("listar_comentarios.php")
+    Call<List<ComentarioDto>> listarComentarios(@Query("id_post") int idPost);
+
+    @POST("enviar_comentario.php")
+    Call<okhttp3.ResponseBody> enviarComentario(@Body ComentarioDto data);
+
+    @DELETE("deletar_comentario.php")
+    Call<Void> deletarComentario(@Query("id_comentario") int idComentario);
 }

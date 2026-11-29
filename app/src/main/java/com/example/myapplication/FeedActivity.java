@@ -1,5 +1,6 @@
 package com.example.myapplication;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -11,6 +12,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -142,18 +144,15 @@ public class FeedActivity extends AppCompatActivity {
                 h.imgPost.setVisibility(View.GONE);
             }
 
+            // Lógica do Curtir
             if (p.getEu_curti() == 1) {
-                // Coração Vermelho
                 h.btnCurtirPost.getCompoundDrawablesRelative()[0].setColorFilter(Color.parseColor("#FF4B4B"), android.graphics.PorterDuff.Mode.SRC_IN);
                 h.btnCurtirPost.setTextColor(Color.parseColor("#FF4B4B"));
-
-            }else {
-                // Coração Cinza
+            } else {
                 h.btnCurtirPost.getCompoundDrawablesRelative()[0].setColorFilter(Color.parseColor("#A0B0C0"), android.graphics.PorterDuff.Mode.SRC_IN);
                 h.btnCurtirPost.setTextColor(Color.parseColor("#A0B0C0"));
             }
 
-            // Ação de clicar no botão (fora do if/else, para funcionar sempre)
             h.btnCurtirPost.setOnClickListener(v -> {
                 SharedPreferences pref = v.getContext().getSharedPreferences("FreelaDuoPrefs", Context.MODE_PRIVATE);
                 int meuId = pref.getInt("user_id", -1);
@@ -163,7 +162,7 @@ public class FeedActivity extends AppCompatActivity {
                     @Override
                     public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
                         if (response.isSuccessful()) {
-                            carregarPostsDoServidor(); // Recarrega o feed para atualizar a cor e o contador
+                            carregarPostsDoServidor();
                         }
                     }
                     @Override
@@ -171,6 +170,10 @@ public class FeedActivity extends AppCompatActivity {
                         Toast.makeText(v.getContext(), "Erro de conexão.", Toast.LENGTH_SHORT).show();
                     }
                 });
+            });
+
+            h.btnComentarPost.setOnClickListener(v -> {
+                abrirDialogComentarios(p.getId_post());
             });
 
             // Clique nos três pontinhos
@@ -185,7 +188,7 @@ public class FeedActivity extends AppCompatActivity {
             ImageButton btnMenuPost;
             com.google.android.material.imageview.ShapeableImageView imgAutorPost;
             ImageView imgPost;
-            Button btnCurtirPost;
+            Button btnCurtirPost, btnComentarPost;
 
             VH(@NonNull View itemView) {
                 super(itemView);
@@ -197,6 +200,7 @@ public class FeedActivity extends AppCompatActivity {
                 imgAutorPost   = itemView.findViewById(R.id.imgAutorPost);
                 imgPost        = itemView.findViewById(R.id.imgPost);
                 btnCurtirPost  = itemView.findViewById(R.id.btnCurtirPost);
+                btnComentarPost= itemView.findViewById(R.id.btnComentarPost);
             }
         }
     }
@@ -233,6 +237,127 @@ public class FeedActivity extends AppCompatActivity {
             return diffDias + " dias • 🌐";
         } catch (Exception e) {
             return dataRaw + " • 🌐";
+        }
+    }
+
+    private void abrirDialogComentarios(int idPost) {
+        Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.dialog_comentarios);
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+
+        RecyclerView recycler = dialog.findViewById(R.id.recyclerComentarios);
+        EditText edtNovo = dialog.findViewById(R.id.edtNovoComentario);
+        Button btnEnviar = dialog.findViewById(R.id.btnEnviarComentario);
+
+        SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
+        int meuId = pref.getInt("user_id", -1);
+
+        List<ComentarioDto> listaComentarios = new ArrayList<>();
+        ComentarioAdapter adapterComentarios = new ComentarioAdapter(listaComentarios, meuId);
+        recycler.setLayoutManager(new LinearLayoutManager(this));
+        recycler.setAdapter(adapterComentarios);
+
+        // Carrega os comentários
+        ApiClient.getApiService().listarComentarios(idPost).enqueue(new Callback<List<ComentarioDto>>() {
+            @Override
+            public void onResponse(Call<List<ComentarioDto>> call, Response<List<ComentarioDto>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    listaComentarios.clear();
+                    listaComentarios.addAll(response.body());
+                    adapterComentarios.notifyDataSetChanged();
+                }
+            }
+            @Override
+            public void onFailure(Call<List<ComentarioDto>> call, Throwable t) {}
+        });
+
+        // Envia comentário
+        btnEnviar.setOnClickListener(v -> {
+            String texto = edtNovo.getText().toString().trim();
+            if (texto.isEmpty()) return;
+
+            ComentarioDto novo = new ComentarioDto(idPost, meuId, texto);
+            ApiClient.getApiService().enviarComentario(novo).enqueue(new Callback<okhttp3.ResponseBody>() {
+                @Override
+                public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                    if (response.isSuccessful()) {
+                        edtNovo.setText("");
+                        // Recarrega a lista
+                        ApiClient.getApiService().listarComentarios(idPost).enqueue(new Callback<List<ComentarioDto>>() {
+                            @Override
+                            public void onResponse(Call<List<ComentarioDto>> call, Response<List<ComentarioDto>> resp) {
+                                if (resp.isSuccessful() && resp.body() != null) {
+                                    listaComentarios.clear();
+                                    listaComentarios.addAll(resp.body());
+                                    adapterComentarios.notifyDataSetChanged();
+                                }
+                            }
+                            @Override
+                            public void onFailure(Call<List<ComentarioDto>> call, Throwable t) {}
+                        });
+                    }
+                }
+                @Override
+                public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {}
+            });
+        });
+
+        dialog.show();
+    }
+
+    private class ComentarioAdapter extends RecyclerView.Adapter<ComentarioAdapter.VH> {
+        private final List<ComentarioDto> comentarios;
+        private final int meuId;
+
+        ComentarioAdapter(List<ComentarioDto> comentarios, int meuId) {
+            this.comentarios = comentarios;
+            this.meuId = meuId;
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(android.R.layout.simple_list_item_2, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            ComentarioDto c = comentarios.get(position);
+            h.txt1.setText(c.getNome());
+            h.txt2.setText(c.getTexto());
+
+            if (c.getId_usuario() == meuId) {
+                h.itemView.setOnLongClickListener(v -> {
+                    new AlertDialog.Builder(v.getContext())
+                            .setMessage("Apagar comentário?")
+                            .setPositiveButton("Sim", (d, w) -> {
+                                ApiClient.getApiService().deletarComentario(c.getId_comentario()).enqueue(new Callback<Void>() {
+                                    @Override
+                                    public void onResponse(Call<Void> call, Response<Void> response) {
+                                        comentarios.remove(position);
+                                        notifyDataSetChanged();
+                                    }
+                                    @Override
+                                    public void onFailure(Call<Void> call, Throwable t) {}
+                                });
+                            }).setNegativeButton("Não", null).show();
+                    return true;
+                });
+            }
+        }
+
+        @Override
+        public int getItemCount() { return comentarios.size(); }
+
+        class VH extends RecyclerView.ViewHolder {
+            TextView txt1, txt2;
+            VH(@NonNull View itemView) {
+                super(itemView);
+                txt1 = itemView.findViewById(android.R.id.text1);
+                txt2 = itemView.findViewById(android.R.id.text2);
+            }
         }
     }
 }

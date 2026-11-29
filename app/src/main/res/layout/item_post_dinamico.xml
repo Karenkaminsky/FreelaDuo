@@ -16,7 +16,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-    <!-- Cabeçalho do Autor -->
+        <!-- Cabeçalho do Autor -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -130,6 +130,7 @@
                 android:background="#1E324D" />
 
             <Button
+                android:id="@+id/btnComentarPost"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

@@ -275,7 +275,10 @@ public class FeedActivity extends AppCompatActivity {
         // Envia comentário
         btnEnviar.setOnClickListener(v -> {
             String texto = edtNovo.getText().toString().trim();
-            if (texto.isEmpty()) return;
+            if (texto.isEmpty()) {
+                Toast.makeText(this, "Digite um comentário primeiro!", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             ComentarioDto novo = new ComentarioDto(idPost, meuId, texto);
             ApiClient.getApiService().enviarComentario(novo).enqueue(new Callback<okhttp3.ResponseBody>() {
@@ -283,6 +286,8 @@ public class FeedActivity extends AppCompatActivity {
                 public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
                     if (response.isSuccessful()) {
                         edtNovo.setText("");
+                        Toast.makeText(FeedActivity.this, "Comentário enviado!", Toast.LENGTH_SHORT).show();
+
                         // Recarrega a lista
                         ApiClient.getApiService().listarComentarios(idPost).enqueue(new Callback<List<ComentarioDto>>() {
                             @Override
@@ -296,10 +301,19 @@ public class FeedActivity extends AppCompatActivity {
                             @Override
                             public void onFailure(Call<List<ComentarioDto>> call, Throwable t) {}
                         });
+                    } else {
+                        try {
+                            String erro = response.errorBody().string();
+                            Toast.makeText(FeedActivity.this, "Erro do Servidor: " + erro, Toast.LENGTH_LONG).show();
+                        } catch (Exception e) {
+                            Toast.makeText(FeedActivity.this, "Erro " + response.code(), Toast.LENGTH_SHORT).show();
+                        }
                     }
                 }
                 @Override
-                public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {}
+                public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                    Toast.makeText(FeedActivity.this, "Falha de rede: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                }
             });
         });
 

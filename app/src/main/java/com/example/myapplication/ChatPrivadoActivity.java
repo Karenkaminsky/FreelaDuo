@@ -102,23 +102,35 @@ public class ChatPrivadoActivity extends AppCompatActivity {
         String texto = edtMensagem.getText().toString().trim();
         if (texto.isEmpty()) return;
 
+        // 1. Cria o objeto da mensagem
         MensagemPrivadaDto novaMsg = new MensagemPrivadaDto();
         novaMsg.setId_remetente(meuId);
         novaMsg.setId_destinatario(contatoId);
         novaMsg.setTexto(texto);
 
+        // 2. UPDATE OTIMISTA: Coloca a mensagem na tela NA HORA
+        listaMensagens.add(novaMsg);
+        adapter.notifyItemInserted(listaMensagens.size() - 1);
+        recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
         edtMensagem.setText("");
 
+        // 3. Envia para o servidor
         ApiClient.getApiService().enviarMensagemPrivada(novaMsg).enqueue(new Callback<okhttp3.ResponseBody>() {
             @Override
             public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
                 if (response.isSuccessful()) {
+                    // Quando o servidor terminar (depois dos 2s), ele recarrega a lista oficial do banco
                     carregarMensagens();
+                } else {
+                    Toast.makeText(ChatPrivadoActivity.this, "Erro ao enviar.", Toast.LENGTH_SHORT).show();
                 }
             }
             @Override
             public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
                 Toast.makeText(ChatPrivadoActivity.this, "Falha ao enviar.", Toast.LENGTH_SHORT).show();
+                // Se falhar, remove a mensagem da tela para não ficar fantasma
+                listaMensagens.remove(novaMsg);
+                adapter.notifyDataSetChanged();
             }
         });
     }

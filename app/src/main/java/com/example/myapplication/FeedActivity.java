@@ -176,6 +176,15 @@ public class FeedActivity extends AppCompatActivity {
                 abrirDialogComentarios(p.getId_post());
             });
 
+            // Clique de Compartilhar
+            h.btnCompartilharPost.setOnClickListener(v -> {
+                android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                shareIntent.setType("text/plain");
+                String textoParaCompartilhar = p.getNome() + " publicou no FreelaDuo:\n\n" + p.getConteudo();
+                shareIntent.putExtra(android.content.Intent.EXTRA_TEXT, textoParaCompartilhar);
+                v.getContext().startActivity(android.content.Intent.createChooser(shareIntent, "Compartilhar post via"));
+            });
+
             // Clique nos três pontinhos
             h.btnMenuPost.setOnClickListener(v -> confirmarExclusao(p, position));
         }
@@ -188,7 +197,7 @@ public class FeedActivity extends AppCompatActivity {
             ImageButton btnMenuPost;
             com.google.android.material.imageview.ShapeableImageView imgAutorPost;
             ImageView imgPost;
-            Button btnCurtirPost, btnComentarPost;
+            Button btnCurtirPost, btnComentarPost, btnCompartilharPost;
 
             VH(@NonNull View itemView) {
                 super(itemView);
@@ -201,6 +210,7 @@ public class FeedActivity extends AppCompatActivity {
                 imgPost        = itemView.findViewById(R.id.imgPost);
                 btnCurtirPost  = itemView.findViewById(R.id.btnCurtirPost);
                 btnComentarPost= itemView.findViewById(R.id.btnComentarPost);
+                btnCompartilharPost = itemView.findViewById(R.id.btnCompartilharPost);
             }
         }
     }

@@ -149,6 +149,7 @@
                 android:background="#1E324D" />
 
             <Button
+                android:id="@+id/btnCompartilharPost"
                 style="@style/Widget.MaterialComponents.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

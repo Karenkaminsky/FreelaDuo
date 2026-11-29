@@ -84,6 +84,14 @@
                     app:strokeColor="#A78BFA"
                     app:strokeWidth="3dp" />
 
+<!--                <TextView-->
+<!--                    android:layout_width="wrap_content"-->
+<!--                    android:layout_height="wrap_content"-->
+<!--                    android:layout_marginTop="4dp"-->
+<!--                    android:text="Toque na câmera para alterar. Segure para remover."-->
+<!--                    android:textColor="#94A3B8"-->
+<!--                    android:textSize="10sp" />-->
+
                 <com.google.android.material.floatingactionbutton.FloatingActionButton
                     android:id="@+id/btnChangePhoto"
                     android:layout_width="wrap_content"

@@ -8,7 +8,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Base64;
@@ -73,7 +72,6 @@ public class ProfileActivity extends AppCompatActivity {
                     selectedImageUri = uri;
                     imgProfile.setImageURI(uri);
                     isDataChanged = true;
-                    // Converte para Base64 em background
                     converterParaBase64(uri);
                     Toast.makeText(this, "Foto selecionada! Lembre-se de salvar.", Toast.LENGTH_SHORT).show();
                 }
@@ -84,7 +82,6 @@ public class ProfileActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_profile);
 
-        // Binds...
         imgProfile = findViewById(R.id.imgProfile);
         btnChangePhoto = findViewById(R.id.btnChangePhoto);
         edtName = findViewById(R.id.edtName);
@@ -109,7 +106,26 @@ public class ProfileActivity extends AppCompatActivity {
         setupChangeListeners();
         atualizarPlanoAtual();
 
+        // Clique normal para abrir a galeria
         btnChangePhoto.setOnClickListener(v -> galleryLauncher.launch("image/*"));
+
+        // Clique longo para remover a foto
+        btnChangePhoto.setOnLongClickListener(v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("Remover foto")
+                    .setMessage("Deseja remover a sua foto de perfil?")
+                    .setPositiveButton("Sim, remover", (dialog, which) -> {
+                        fotoBase64Atual = "vazio"; // String especial para avisar o PHP
+                        selectedImageUri = null;
+                        isDataChanged = true;
+                        imgProfile.setImageResource(R.drawable.outline_account_circle_24);
+                        Toast.makeText(this, "Foto removida! Clique em 'Salvar alterações'.", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+            return true;
+        });
+
         btnSaveProfile.setOnClickListener(v -> saveUserProfile());
         btnLogout.setOnClickListener(v -> confirmLogout());
         btnDeleteAccount.setOnClickListener(v -> {
@@ -120,6 +136,7 @@ public class ProfileActivity extends AppCompatActivity {
                     .setNegativeButton("Cancelar", null)
                     .show();
         });
+
         btnViewPlans.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, PlanosActivity.class)));
         btnBack.setOnClickListener(v -> finish());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -128,13 +145,11 @@ public class ProfileActivity extends AppCompatActivity {
         });
     }
 
-    // === MÉTODO PARA CONVERTER A IMAGEM PARA BASE64 (REDIMENSIONADA) ===
     private void converterParaBase64(Uri uri) {
         try {
             InputStream inputStream = getContentResolver().openInputStream(uri);
             Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
 
-            // Redimensiona para no máximo 800px (para não estourar o banco)
             int maxSize = 800;
             int width = bitmap.getWidth();
             int height = bitmap.getHeight();
@@ -155,7 +170,8 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void carregarFotoDoServidor(String base64) {
-        if (base64 != null && !base64.isEmpty()) {
+        // Se for nulo, vazio ou a string "vazio", mostra a foto padrão
+        if (base64 != null && !base64.isEmpty() && !base64.equals("vazio")) {
             try {
                 byte[] decodedString = Base64.decode(base64, Base64.DEFAULT);
                 Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
@@ -180,7 +196,6 @@ public class ProfileActivity extends AppCompatActivity {
             if (txtTituloTopo != null) txtTituloTopo.setText("Meu Perfil");
         }
 
-        // Carrega a foto que está salva no SharedPreferences (para não piscar)
         String fotoSalva = pref.getString("foto_perfil", null);
         carregarFotoDoServidor(fotoSalva);
         btnChangePhoto.setVisibility(View.VISIBLE);
@@ -270,7 +285,6 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
-        // Envia o Base64 se uma nova foto foi escolhida
         AtualizarUsuarioDto dto = new AtualizarUsuarioDto(idUsuario, name, null, null, null, fotoBase64Atual);
 
         btnSaveProfile.setEnabled(false);
@@ -283,8 +297,14 @@ public class ProfileActivity extends AppCompatActivity {
                 btnSaveProfile.setText("Salvar alterações");
                 if (response.isSuccessful()) {
                     pref.edit().putString("nome", name).apply();
+
+                    // Atualiza ou remove a foto no SharedPreferences
                     if (fotoBase64Atual != null) {
-                        pref.edit().putString("foto_perfil", fotoBase64Atual).apply();
+                        if (fotoBase64Atual.equals("vazio")) {
+                            pref.edit().remove("foto_perfil").apply(); // Apaga do celular
+                        } else {
+                            pref.edit().putString("foto_perfil", fotoBase64Atual).apply(); // Salva nova
+                        }
                     }
                     Toast.makeText(ProfileActivity.this, "Perfil atualizado com sucesso!", Toast.LENGTH_SHORT).show();
                 } else {

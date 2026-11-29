@@ -2,6 +2,7 @@ package com.example.myapplication;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -9,7 +10,6 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -22,6 +22,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,6 +45,8 @@ public class Comunidade extends AppCompatActivity {
     private EditText campoMensagem;
     private LinearLayout principalLayout;
 
+    private FloatingActionButton fabChat;
+
     private String canalSelecionado = "geral";
 
     private final String[] canais = {
@@ -55,7 +59,7 @@ public class Comunidade extends AppCompatActivity {
         String nome;
         String texto;
         int imagem;
-        boolean isMinha; // NOVO: Para diferenciar mensagens do usuário logado
+        boolean isMinha;
 
         Mensagem(String nome, String texto, int imagem) {
             this(nome, texto, imagem, false);
@@ -83,28 +87,6 @@ public class Comunidade extends AppCompatActivity {
 
         carregarMensagensExemplo();
         montarTela();
-        ajustarTeclado();
-    }
-
-    private void ajustarTeclado() {
-        final View activityRootView = findViewById(android.R.id.content);
-        activityRootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                int heightDiff = activityRootView.getRootView().getHeight() - activityRootView.getHeight();
-                if (heightDiff > dp(200)) {
-                    if (principalLayout != null) {
-                        principalLayout.setPadding(dp(16), dp(8), dp(16), dp(16));
-                    }
-                    findViewById(R.id.bottomNavigation).setVisibility(View.GONE);
-                } else {
-                    if (principalLayout != null) {
-                        principalLayout.setPadding(dp(16), dp(8), dp(16), dp(12));
-                    }
-                    findViewById(R.id.bottomNavigation).setVisibility(View.VISIBLE);
-                }
-            }
-        });
     }
 
     private void carregarMensagensExemplo() {
@@ -145,8 +127,6 @@ public class Comunidade extends AppCompatActivity {
         listaCanais.setOrientation(LinearLayout.HORIZONTAL);
         scrollCanais.addView(listaCanais);
         principalLayout.addView(scrollCanais, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
-
-        // O cabeçalho do canal foi REMOVIDO daqui
 
         scrollMensagens = new ScrollView(this);
         scrollMensagens.setFillViewport(true);
@@ -196,6 +176,26 @@ public class Comunidade extends AppCompatActivity {
 
         areaConteudo.removeAllViews();
         areaConteudo.addView(principalLayout, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 👇 AQUI CRIAMOS O BOTÃO FLUTUANTE DIRETO NO JAVA
+        fabChat = new FloatingActionButton(this);
+        fabChat.setImageResource(android.R.drawable.sym_action_chat);
+        fabChat.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ROXO));
+        fabChat.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+
+        FrameLayout.LayoutParams fabParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        fabParams.gravity = Gravity.BOTTOM | Gravity.END;
+        // Margem de 80dp da base (para ficar acima do botão enviar) e 24dp da direita
+        fabParams.setMargins(0, 0, dp(24), dp(80));
+
+        areaConteudo.addView(fabChat, fabParams);
+
+        fabChat.setOnClickListener(v -> {
+            startActivity(new Intent(Comunidade.this, ListaChatsActivity.class));
+        });
 
         atualizarCanais();
         atualizarMensagens();
@@ -263,9 +263,6 @@ public class Comunidade extends AppCompatActivity {
         cartao.addView(nome);
         cartao.addView(texto, textoParams);
 
-        // =========================================================
-        // NOVO: MENU DE OPÇÕES AO SEGURAR A MENSAGEM
-        // =========================================================
         cartao.setOnLongClickListener(v -> {
             PopupMenu popup = new PopupMenu(Comunidade.this, cartao);
             popup.getMenu().add(1, 1, 1, "Copiar");
@@ -292,7 +289,6 @@ public class Comunidade extends AppCompatActivity {
             popup.show();
             return true;
         });
-        // =========================================================
 
         linha.addView(cartao, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
@@ -306,7 +302,6 @@ public class Comunidade extends AppCompatActivity {
         String texto = campoMensagem.getText().toString().trim();
         if (texto.isEmpty()) return;
 
-        // Agora a mensagem do usuário é salva na lista do canal atual
         mensagensPorCanal.get(canalSelecionado).add(new Mensagem("Você", texto, R.drawable.logo, true));
         campoMensagem.setText("");
         atualizarMensagens();

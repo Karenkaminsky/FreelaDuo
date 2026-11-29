@@ -30,9 +30,11 @@
             android:launchMode="singleTop"
             android:exported="false" />
 
+        <!-- Perfil -->
         <activity
             android:name=".ProfileActivity"
             android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustPan"
             android:exported="false" />
 
         <!-- Planos pagos -->
@@ -47,16 +49,18 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
 
-        <!-- Publicar -->
+        <!-- Publicação -->
         <activity
             android:name=".Publicar"
             android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustPan"
             android:exported="false" />
 
         <!-- Vagas -->
         <activity
             android:name=".Vagas"
             android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustPan"
             android:exported="false" />
 
         <!-- Telas de Cadastro e Seleção -->
@@ -76,7 +80,16 @@
             android:name=".register.RegisterActivity"
             android:exported="false" />
 
+        <!-- Chat Privado -->
+        <activity
+            android:name=".ChatPrivadoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
+        <!-- Lista de Chats -->
+        <activity
+            android:name=".ListaChatsActivity"
+            android:exported="false" />
 
     </application>
 

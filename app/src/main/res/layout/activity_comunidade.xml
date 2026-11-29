@@ -1,35 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<RelativeLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="#070D17">
 
     <!-- CABEÇALHO COMPARTILHADO -->
     <include
+        android:id="@+id/headerComunidade"
         layout="@layout/view_header_freeladuo"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
-    <!-- ÁREA ÚNICA DO CHAT -->
-    <FrameLayout
-        android:id="@+id/areaConteudo"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#070D17" />
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" />
 
     <!-- MENU INFERIOR -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
         android:background="#0D192B"
         app:itemIconTint="@color/bottom_nav_item_color"
         app:itemTextColor="@color/bottom_nav_item_color"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 
-</LinearLayout>
+    <!-- ÁREA ÚNICA DO CHAT -->
+    <FrameLayout
+        android:id="@+id/areaConteudo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/headerComunidade"
+        android:layout_above="@id/bottomNavigation"
+        android:background="#070D17" />
+
+<!--    &lt;!&ndash; Botão Fab Ancorado na Barra Inferior &ndash;&gt;-->
+<!--    <com.google.android.material.floatingactionbutton.FloatingActionButton-->
+<!--        android:id="@+id/fabAbrirChatPrivado"-->
+<!--        android:layout_width="wrap_content"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:layout_alignParentBottom="true"-->
+<!--        android:layout_alignParentEnd="true"-->
+<!--        android:layout_marginBottom="90dp"-->
+<!--        android:layout_marginEnd="24dp"-->
+<!--        android:elevation="10dp"-->
+<!--        android:src="@android:drawable/sym_action_chat"-->
+<!--        app:backgroundTint="#6A5ACD"-->
+<!--        app:tint="#FFFFFF" />-->
+
+</RelativeLayout>

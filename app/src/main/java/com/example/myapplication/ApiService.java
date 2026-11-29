@@ -43,4 +43,12 @@ public interface ApiService {
     @DELETE("deletar_post.php")
     Call<Void> deletarPost(@Query("id_post") int idPost);
 
+    @GET("listar_conversas.php")
+    Call<List<MensagemPrivadaDto>> listarConversas(@Query("id_usuario") int idUsuario);
+
+    @POST("enviar_mensagem_privada.php")
+    Call<ResponseBody> enviarMensagemPrivada(@Body MensagemPrivadaDto mensagem);
+
+    @GET("listar_mensagens_chat.php")
+    Call<List<MensagemPrivadaDto>> listarMensagensChat(@Query("id_remetente") int idRemetente, @Query("id_destinatario") int idDestinatario);
 }

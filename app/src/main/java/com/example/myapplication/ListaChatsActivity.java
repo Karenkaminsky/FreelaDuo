@@ -4,8 +4,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.util.Base64;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -76,7 +77,6 @@ public class ListaChatsActivity extends AppCompatActivity {
         @NonNull
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            // Inflando um layout customizado que criaremos abaixo
             View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_contato_chat, parent, false);
             return new VH(v);
         }
@@ -87,16 +87,9 @@ public class ListaChatsActivity extends AppCompatActivity {
 
             h.txtNome.setText(m.getNome_contato() != null ? m.getNome_contato() : "Empresa");
             h.txtMensagem.setText(m.getTexto());
+            carregarImagem(h.imgFoto, m.getFoto_perfil(), m.getNome_contato());
 
-            // Carrega a foto da empresa (Base64) ou a logo padrão
-            if (m.getFoto_perfil() != null && !m.getFoto_perfil().isEmpty()) {
-                byte[] decodedString = Base64.decode(m.getFoto_perfil(), Base64.DEFAULT);
-                Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
-                h.imgFoto.setImageBitmap(decodedByte);
-            } else {
-                h.imgFoto.setImageResource(R.drawable.logo);
-            }
-
+            // Clique normal: Abre o chat
             h.itemView.setOnClickListener(v -> {
                 int idContato = m.getId_remetente();
                 Intent intent = new Intent(v.getContext(), ChatPrivadoActivity.class);
@@ -104,6 +97,49 @@ public class ListaChatsActivity extends AppCompatActivity {
                 intent.putExtra("nome_contato", m.getNome_contato());
                 intent.putExtra("foto_contato", m.getFoto_perfil());
                 v.getContext().startActivity(intent);
+            });
+
+            // Clique longo: Apagar conversa inteira
+            h.itemView.setOnLongClickListener(v -> {
+                new AlertDialog.Builder(v.getContext())
+                        .setTitle("Apagar conversa")
+                        .setMessage("Deseja apagar a conversa inteira com " + m.getNome_contato() + "?\nEssa ação não pode ser desfeita.")
+                        .setPositiveButton("Apagar", (dialog, which) -> {
+                            MensagemPrivadaDto dtoDelete = new MensagemPrivadaDto();
+                            dtoDelete.setId_remetente(meuId);
+                            dtoDelete.setId_destinatario(m.getId_remetente());
+
+                            ApiClient.getApiService().deletarConversa(dtoDelete).enqueue(new Callback<okhttp3.ResponseBody>() {
+                                @Override
+                                public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                                    if (response.isSuccessful()) {
+                                        // 👇 CORREÇÃO DO BUG DE POSIÇÃO AQUI 👇
+                                        int pos = h.getAdapterPosition();
+
+                                        if (pos != RecyclerView.NO_POSITION) {
+                                            chats.remove(pos);
+                                            notifyItemRemoved(pos);
+                                            notifyItemRangeChanged(pos, chats.size());
+                                            Toast.makeText(v.getContext(), "Conversa apagada!", Toast.LENGTH_SHORT).show();
+                                        }
+                                    } else {
+                                        try {
+                                            String erro = response.errorBody().string();
+                                            Toast.makeText(v.getContext(), "Erro: " + erro, Toast.LENGTH_LONG).show();
+                                        } catch (Exception e) {
+                                            Toast.makeText(v.getContext(), "Erro " + response.code(), Toast.LENGTH_SHORT).show();
+                                        }
+                                    }
+                                }
+                                @Override
+                                public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                                    Toast.makeText(v.getContext(), "Falha de rede: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        })
+                        .setNegativeButton("Cancelar", null)
+                        .show();
+                return true;
             });
         }
 
@@ -119,6 +155,34 @@ public class ListaChatsActivity extends AppCompatActivity {
                 txtMensagem = itemView.findViewById(R.id.txtUltimaMensagem);
                 imgFoto = itemView.findViewById(R.id.imgFotoContatoLista);
             }
+        }
+    }
+
+    private void carregarImagem(ImageView imageView, String base64, String nomeEmpresa) {
+        try {
+            if (base64 != null && !base64.isEmpty() && !base64.equals("vazio")) {
+                byte[] decodedString = Base64.decode(base64, Base64.DEFAULT);
+                Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
+                imageView.setImageBitmap(decodedByte);
+                return;
+            }
+        } catch (Exception e) {}
+
+        String nome = nomeEmpresa.toLowerCase();
+        if (nome.contains("porto")) {
+            imageView.setImageResource(R.drawable.porto);
+        } else if (nome.contains("einstein") || nome.contains("albert")) {
+            imageView.setImageResource(R.drawable.einstein);
+        } else if (nome.contains("nubank")) {
+            imageView.setImageResource(R.drawable.logo_nubank);
+        } else if (nome.contains("itau") || nome.contains("itaú")) {
+            imageView.setImageResource(R.drawable.logo_itau);
+        } else if (nome.contains("totvs")) {
+            imageView.setImageResource(R.drawable.logo_totvs);
+        } else if (nome.contains("nvidia")) {
+            imageView.setImageResource(R.drawable.nvidia);
+        } else {
+            imageView.setImageResource(R.drawable.logo);
         }
     }
 }

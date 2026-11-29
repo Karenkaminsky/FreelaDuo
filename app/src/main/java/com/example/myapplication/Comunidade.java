@@ -3,6 +3,7 @@ package com.example.myapplication;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -27,7 +28,12 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class Comunidade extends AppCompatActivity {
 
@@ -99,6 +105,12 @@ public class Comunidade extends AppCompatActivity {
         ArrayList<Mensagem> oportunidades = new ArrayList<>();
         oportunidades.add(new Mensagem("Nubank", "VAGA ABERTA: Desenvolvedor(a) Front-end Jr.\n\nEstamos buscando profissionais criativos e apaixonados por tecnologia para integrar nosso time de desenvolvimento!\n\nRequisitos: conhecimentos em HTML, CSS, JavaScript e React.\n\nModelo: Remoto | Tipo: CLT", R.drawable.logo_nubank));
         oportunidades.add(new Mensagem("Itaú", "VAGA ABERTA: Desenvolvedor(a) Back-end Jr.\n\nEstamos em busca de talentos para atuar no desenvolvimento e evolução de soluções financeiras digitais!\n\nRequisitos: conhecimentos em Java, Spring Boot, APIs REST e SQL.\n\nModelo: Híbrido | Tipo: CLT", R.drawable.logo_itau));
+        oportunidades.add(new Mensagem("TOTVS", "VAGA ABERTA: Desenvolvedor(a) Full Stack\n\nProjeto desafiador de modernização de sistemas!\n\nRequisitos: C#, .NET e JavaScript.\n\nModelo: Remoto | Tipo: PJ", R.drawable.logo_totvs));
+
+        oportunidades.add(new Mensagem("Nvidia", "VAGA ABERTA: Engenheiro(a) de Software\n\nEstamos em busca de talentos para atuar no desenvolvimento de sistemas de IA!\n\nRequisitos: Python, C++ e Machine Learning.\n\nModelo: Híbrido | Tipo: CLT", R.drawable.nvidia));
+        oportunidades.add(new Mensagem("Porto Seguro", "VAGA ABERTA: Especialista em Cibersegurança (Freelancer)\n\nBuscamos profissional para análise de vulnerabilidades e proteção de dados dos nossos clientes.\n\nRequisitos: Pentest, ISO 27001 e Firewalls.\n\nModelo: Remoto | Tipo: Freelancer", R.drawable.porto));
+        oportunidades.add(new Mensagem("Hospital Albert Einstein", "VAGA ABERTA: Analista de Segurança da Informação (Freelancer)\n\nProjeto focado na proteção de prontuários eletrônicos e infraestrutura hospitalar.\n\nRequisitos: SOC, LGPD e Criptografia.\n\nModelo: Presencial | Tipo: Freelancer", R.drawable.einstein));
+
         mensagensPorCanal.put("oportunidades", oportunidades);
 
         ArrayList<Mensagem> projetos = new ArrayList<>();
@@ -177,7 +189,6 @@ public class Comunidade extends AppCompatActivity {
         areaConteudo.removeAllViews();
         areaConteudo.addView(principalLayout, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // 👇 AQUI CRIAMOS O BOTÃO FLUTUANTE DIRETO NO JAVA
         fabChat = new FloatingActionButton(this);
         fabChat.setImageResource(android.R.drawable.sym_action_chat);
         fabChat.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ROXO));
@@ -188,7 +199,6 @@ public class Comunidade extends AppCompatActivity {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         );
         fabParams.gravity = Gravity.BOTTOM | Gravity.END;
-        // Margem de 80dp da base (para ficar acima do botão enviar) e 24dp da direita
         fabParams.setMargins(0, 0, dp(24), dp(80));
 
         areaConteudo.addView(fabChat, fabParams);
@@ -265,23 +275,40 @@ public class Comunidade extends AppCompatActivity {
 
         cartao.setOnLongClickListener(v -> {
             PopupMenu popup = new PopupMenu(Comunidade.this, cartao);
-            popup.getMenu().add(1, 1, 1, "Copiar");
-            popup.getMenu().add(1, 2, 2, "Editar");
-            popup.getMenu().add(1, 3, 3, "Excluir");
+
+            // Se for o canal de oportunidades, adiciona as opções extras
+            if (canalSelecionado.equals("oportunidades")) {
+                popup.getMenu().add(1, 10, 1, "💬 Conversar no privado");
+                popup.getMenu().add(1, 11, 2, "🔗 Compartilhar vaga");
+                popup.getMenu().add(1, 1, 3, "Copiar");
+            } else {
+                popup.getMenu().add(1, 1, 1, "Copiar");
+                popup.getMenu().add(1, 2, 2, "Editar");
+                popup.getMenu().add(1, 3, 3, "Excluir");
+            }
 
             popup.setOnMenuItemClickListener(item -> {
                 int id = item.getItemId();
-                if (id == 1) {
+                if (id == 10) { // Conversar no privado
+                    buscarEmpresaEIniciarChat(mensagem.nome, mensagem.texto);
+                    return true;
+                } else if (id == 11) { // Compartilhar vaga
+                    android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                    shareIntent.setType("text/plain");
+                    shareIntent.putExtra(android.content.Intent.EXTRA_TEXT, "Vaga no FreelaDuo: " + mensagem.texto);
+                    startActivity(android.content.Intent.createChooser(shareIntent, "Compartilhar vaga via"));
+                    return true;
+                } else if (id == 1) { // Copiar
                     ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     ClipData clip = ClipData.newPlainText("Mensagem", mensagem.texto);
                     clipboard.setPrimaryClip(clip);
-                    Toast.makeText(Comunidade.this, "Mensagem copiada!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(Comunidade.this, "Copiado!", Toast.LENGTH_SHORT).show();
                     return true;
                 } else if (id == 2) {
-                    Toast.makeText(Comunidade.this, "Funcionalidade de editar em breve.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(Comunidade.this, "Em breve.", Toast.LENGTH_SHORT).show();
                     return true;
                 } else if (id == 3) {
-                    Toast.makeText(Comunidade.this, "Funcionalidade de excluir em breve.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(Comunidade.this, "Em breve.", Toast.LENGTH_SHORT).show();
                     return true;
                 }
                 return false;
@@ -296,6 +323,46 @@ public class Comunidade extends AppCompatActivity {
         linhaParams.bottomMargin = dp(12);
 
         listaMensagens.addView(linha, linhaParams);
+    }
+
+    private void buscarEmpresaEIniciarChat(String nomeEmpresa, String textoDaVaga) {
+        SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
+        int meuId = pref.getInt("user_id", -1);
+
+        ApiClient.getApiService().listarContatos(meuId).enqueue(new Callback<List<ContatoDto>>() {
+            @Override
+            public void onResponse(Call<List<ContatoDto>> call, Response<List<ContatoDto>> response) {
+                boolean achou = false;
+
+                if (response.isSuccessful() && response.body() != null) {
+                    for (ContatoDto c : response.body()) {
+                        String nomeBanco = c.getNome().toLowerCase();
+                        String nomeMensagem = nomeEmpresa.toLowerCase();
+
+                        // Verifica se um nome contém o outro (para pegar "Albert Einstein" e "Hospital Albert Einstein")
+                        if (nomeBanco.contains(nomeMensagem) || nomeMensagem.contains(nomeBanco)) {
+                            Intent intent = new Intent(Comunidade.this, ChatPrivadoActivity.class);
+                            intent.putExtra("id_contato", c.getId_usuario());
+                            intent.putExtra("nome_contato", c.getNome());
+                            intent.putExtra("foto_contato", c.getFoto_perfil());
+                            intent.putExtra("texto_vaga", textoDaVaga);
+                            startActivity(intent);
+
+                            achou = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!achou) {
+                    Toast.makeText(Comunidade.this, "Empresa não encontrada na base.", Toast.LENGTH_LONG).show();
+                }
+            }
+            @Override
+            public void onFailure(Call<List<ContatoDto>> call, Throwable t) {
+                Toast.makeText(Comunidade.this, "Erro de conexão.", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void enviarMensagem() {

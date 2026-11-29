@@ -65,4 +65,7 @@ public interface ApiService {
 
     @DELETE("deletar_comentario.php")
     Call<Void> deletarComentario(@Query("id_comentario") int idComentario);
+
+    @POST("deletar_conversa.php")
+    Call<okhttp3.ResponseBody> deletarConversa(@Body MensagemPrivadaDto data);
 }

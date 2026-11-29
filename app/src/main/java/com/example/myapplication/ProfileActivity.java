@@ -54,7 +54,7 @@ public class ProfileActivity extends AppCompatActivity {
     private MaterialCardView cardPlan;
 
     private Uri selectedImageUri;
-    private String fotoBase64Atual = null; // Guarda a foto convertida
+    private String fotoBase64Atual = null;
     private boolean isDataChanged = false;
 
     private static final String PREFS_PLANOS = "FreelaDuoPlanos";
@@ -106,16 +106,14 @@ public class ProfileActivity extends AppCompatActivity {
         setupChangeListeners();
         atualizarPlanoAtual();
 
-        // Clique normal para abrir a galeria
         btnChangePhoto.setOnClickListener(v -> galleryLauncher.launch("image/*"));
 
-        // Clique longo para remover a foto
         btnChangePhoto.setOnLongClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Remover foto")
                     .setMessage("Deseja remover a sua foto de perfil?")
                     .setPositiveButton("Sim, remover", (dialog, which) -> {
-                        fotoBase64Atual = "vazio"; // String especial para avisar o PHP
+                        fotoBase64Atual = "vazio";
                         selectedImageUri = null;
                         isDataChanged = true;
                         imgProfile.setImageResource(R.drawable.outline_account_circle_24);
@@ -138,11 +136,29 @@ public class ProfileActivity extends AppCompatActivity {
         });
 
         btnViewPlans.setOnClickListener(v -> startActivity(new Intent(ProfileActivity.this, PlanosActivity.class)));
-        btnBack.setOnClickListener(v -> finish());
+
+        btnBack.setOnClickListener(v -> verificarAlteracoesNaoSalvas());
+
+        // Bloqueia o botão de voltar do celular
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
-            public void handleOnBackPressed() { finish(); }
+            public void handleOnBackPressed() {
+                verificarAlteracoesNaoSalvas();
+            }
         });
+    } // 👈 ESSA CHAVE ESTAVA FALTANDO NO SEU CÓDIGO
+
+    private void verificarAlteracoesNaoSalvas() {
+        if (isDataChanged || (fotoBase64Atual != null && !fotoBase64Atual.equals("vazio"))) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Alterações não salvas")
+                    .setMessage("Você tem alterações que não foram salvas. Deseja sair sem salvar?")
+                    .setPositiveButton("Sair sem salvar", (dialog, which) -> finish())
+                    .setNegativeButton("Continuar editando", null)
+                    .show();
+        } else {
+            finish();
+        }
     }
 
     private void converterParaBase64(Uri uri) {
@@ -170,7 +186,6 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void carregarFotoDoServidor(String base64) {
-        // Se for nulo, vazio ou a string "vazio", mostra a foto padrão
         if (base64 != null && !base64.isEmpty() && !base64.equals("vazio")) {
             try {
                 byte[] decodedString = Base64.decode(base64, Base64.DEFAULT);
@@ -298,14 +313,17 @@ public class ProfileActivity extends AppCompatActivity {
                 if (response.isSuccessful()) {
                     pref.edit().putString("nome", name).apply();
 
-                    // Atualiza ou remove a foto no SharedPreferences
                     if (fotoBase64Atual != null) {
                         if (fotoBase64Atual.equals("vazio")) {
-                            pref.edit().remove("foto_perfil").apply(); // Apaga do celular
+                            pref.edit().remove("foto_perfil").apply();
                         } else {
-                            pref.edit().putString("foto_perfil", fotoBase64Atual).apply(); // Salva nova
+                            pref.edit().putString("foto_perfil", fotoBase64Atual).apply();
                         }
                     }
+
+                    isDataChanged = false;
+                    fotoBase64Atual = null;
+
                     Toast.makeText(ProfileActivity.this, "Perfil atualizado com sucesso!", Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(ProfileActivity.this, "Erro ao atualizar o perfil.", Toast.LENGTH_SHORT).show();

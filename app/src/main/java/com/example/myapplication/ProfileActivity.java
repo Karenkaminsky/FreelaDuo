@@ -139,14 +139,13 @@ public class ProfileActivity extends AppCompatActivity {
 
         btnBack.setOnClickListener(v -> verificarAlteracoesNaoSalvas());
 
-        // Bloqueia o botão de voltar do celular
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 verificarAlteracoesNaoSalvas();
             }
         });
-    } // 👈 ESSA CHAVE ESTAVA FALTANDO NO SEU CÓDIGO
+    }
 
     private void verificarAlteracoesNaoSalvas() {
         if (isDataChanged || (fotoBase64Atual != null && !fotoBase64Atual.equals("vazio"))) {
@@ -334,7 +333,7 @@ public class ProfileActivity extends AppCompatActivity {
             public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
                 btnSaveProfile.setEnabled(true);
                 btnSaveProfile.setText("Salvar alterações");
-                Toast.makeText(ProfileActivity.this, "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ProfileActivity.this, "Não foi possível salvar agora. Tente mais tarde.", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -380,7 +379,7 @@ public class ProfileActivity extends AppCompatActivity {
             }
             @Override
             public void onFailure(Call<Void> call, Throwable t) {
-                Toast.makeText(ProfileActivity.this, "Erro de conexão.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ProfileActivity.this, "Não foi possível concluir a ação.", Toast.LENGTH_SHORT).show();
             }
         });
     }

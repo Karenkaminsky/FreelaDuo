@@ -5,20 +5,25 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-@Database(entities = {UsuarioLocal.class}, version = 1, exportSchema = false)
+@Database(
+        entities = {UsuarioLocal.class, PostEntity.class, CommentEntity.class, MessageEntity.class},
+        version = 5,
+        exportSchema = false
+)
 public abstract class AppDatabase extends RoomDatabase {
-    public abstract UsuarioDao usuarioDao();
+    private static AppDatabase instancia;
 
-    private static AppDatabase instance;
+    public abstract UsuarioDao usuarioDao();
+    public abstract PostDao postDao();
+    public abstract CommentDao commentDao();
+    public abstract MessageDao messageDao();
 
     public static synchronized AppDatabase getInstance(Context context) {
-        if (instance == null) {
-            instance = Room.databaseBuilder(context.getApplicationContext(),
-                            AppDatabase.class, "freeladuo_db")
-                    .allowMainThreadQueries() // Permite rodar na thread principal para facilitar no TCC
-                    .fallbackToDestructiveMigration()
+        if (instancia == null) {
+            instancia = Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, "freeladuo_db")
+                    .fallbackToDestructiveMigration() // Apaga a versão antiga e recria com as tabelas novas
                     .build();
         }
-        return instance;
+        return instancia;
     }
 }

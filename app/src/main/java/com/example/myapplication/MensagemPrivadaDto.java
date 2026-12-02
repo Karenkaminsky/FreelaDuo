@@ -14,9 +14,6 @@ public class MensagemPrivadaDto {
     @SerializedName("foto_perfil") private String foto_perfil;
 
     // Getters
-    public void setId_remetente(int id_remetente) { this.id_remetente = id_remetente; }
-    public void setId_destinatario(int id_destinatario) { this.id_destinatario = id_destinatario; }
-    public void setTexto(String texto) { this.texto = texto; }
     public int getId_mensagem() { return id_mensagem; }
     public int getId_remetente() { return id_remetente; }
     public int getId_destinatario() { return id_destinatario; }
@@ -24,4 +21,12 @@ public class MensagemPrivadaDto {
     public String getData_envio() { return data_envio; }
     public String getNome_contato() { return nome_contato; }
     public String getFoto_perfil() { return foto_perfil; }
+
+    // Setters
+    public void setId_mensagem(int id_mensagem) { this.id_mensagem = id_mensagem; }
+    public void setId_remetente(int id_remetente) { this.id_remetente = id_remetente; }
+    public void setId_destinatario(int id_destinatario) { this.id_destinatario = id_destinatario; }
+    public void setTexto(String texto) { this.texto = texto; }
+    public void setNome_contato(String nome_contato) { this.nome_contato = nome_contato; } // O QUE FALTAVA
+    public void setFoto_perfil(String foto_perfil) { this.foto_perfil = foto_perfil; }       // O QUE FALTAVA
 }

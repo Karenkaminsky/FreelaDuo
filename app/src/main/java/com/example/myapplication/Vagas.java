@@ -72,7 +72,6 @@ public class Vagas extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_vagas);
 
-        // Identificação da tela no cabeçalho
         TextView identificacaoTela = findViewById(R.id.txtIdentificacaoTela);
         if (identificacaoTela != null) {
             identificacaoTela.setText("✦ VAGAS");
@@ -87,7 +86,6 @@ public class Vagas extends AppCompatActivity {
         configurarFiltros();
         configurarPesquisa();
 
-        // Remove o cartão estático do XML (os cartões são criados dinamicamente)
         listaVagas.removeAllViews();
 
         atualizarListaVagas();
@@ -99,7 +97,6 @@ public class Vagas extends AppCompatActivity {
         });
     }
 
-    // Carrega as oportunidades demonstrativas
     private void carregarVagasExemplo() {
         vagas.add(new Vaga("Desenvolvedor Full Stack", "TOTVS", "Desenvolvimento", "Pleno", "Remoto", "Temporário", "Desenvolver funcionalidades para uma plataforma web, trabalhar com APIs e colaborar com a equipe de produto.", "01/12/2026 a 15/12/2026", "Segunda a sexta - 4 horas por dia", "R$ 80,00 por hora", R.drawable.logo_totvs, R.drawable.carol, "Caroline Araújo"));
         vagas.add(new Vaga("Desenvolvedor Front-end", "Nubank", "Desenvolvimento", "Júnior", "Remoto", "Freelance", "Desenvolver interfaces modernas e responsivas utilizando HTML, CSS, JavaScript e React.", "05/12/2026 a 20/12/2026", "Segunda a sexta - 6 horas por dia", "R$ 70,00 por hora", R.drawable.logo_nubank, R.drawable.joao, "João Yarlei"));

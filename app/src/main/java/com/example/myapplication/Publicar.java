@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -40,7 +41,6 @@ public class Publicar extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_publicar);
 
-        // AQUI: Troca o selo do cabeçalho para "PUBLICAR"
         TextView identificacaoTela = findViewById(R.id.txtIdentificacaoTela);
         if (identificacaoTela != null) {
             identificacaoTela.setText("✦ PUBLICAR");
@@ -92,7 +92,6 @@ public class Publicar extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-
         if (resultCode != RESULT_OK || data == null) return;
 
         if (data.getClipData() != null) {
@@ -103,7 +102,6 @@ public class Publicar extends AppCompatActivity {
         } else if (data.getData() != null) {
             adicionarAnexo(data.getData());
         }
-
         atualizarListaAnexos();
     }
 
@@ -144,33 +142,43 @@ public class Publicar extends AppCompatActivity {
 
         SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
         int idUsuario = pref.getInt("user_id", 1);
+        String nomeUsuario = pref.getString("user_name", "Você");
+        String fotoUsuario = pref.getString("foto_perfil", "vazio");
 
-        PostRequestDto novoPost = new PostRequestDto(idUsuario, texto);
+        Toast.makeText(this, "Salvando...", Toast.LENGTH_SHORT).show();
 
-        ApiService api = ApiClient.getApiService();
-        Call<okhttp3.ResponseBody> call = api.criarPost(novoPost);
+        new Thread(() -> {
+            // 1. SALVA NO ROOM PRIMEIRO
+            AppDatabase db = AppDatabase.getInstance(this);
+            PostEntity novoPostLocal = new PostEntity();
+            // Usa o timestamp como ID temporário (para não conflitar com o ID real do servidor)
+            novoPostLocal.id = (int) (System.currentTimeMillis() / 1000);
+            novoPostLocal.autorNome = nomeUsuario;
+            novoPostLocal.conteudo = texto;
+            novoPostLocal.fotoBase64 = fotoUsuario;
+            novoPostLocal.timestamp = System.currentTimeMillis();
+            novoPostLocal.sincronizado = false;
+            novoPostLocal.deletado = false;
 
-        call.enqueue(new Callback<okhttp3.ResponseBody>() {
-            @Override
-            public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+            db.postDao().inserir(novoPostLocal);
+
+            runOnUiThread(() -> {
+                Toast.makeText(Publicar.this, "Publicado com sucesso!", Toast.LENGTH_SHORT).show();
+                finish(); // Volta para o Feed (que vai puxar do Room e mostrar na hora)
+            });
+
+            // 2. TENTA ENVIAR PARA O SERVIDOR
+            try {
+                PostRequestDto novoPostServidor = new PostRequestDto(idUsuario, texto);
+                Response<okhttp3.ResponseBody> response = ApiClient.getApiService().criarPost(novoPostServidor).execute();
+
                 if (response.isSuccessful()) {
-                    Toast.makeText(Publicar.this, "Publicado com sucesso!", Toast.LENGTH_SHORT).show();
-
-                    edtTexto.setText("");
-                    edtLink.setText("");
-                    anexos.clear();
-                    nomesAnexos.clear();
-                    atualizarListaAnexos();
-                } else {
-                    Toast.makeText(Publicar.this, "Erro ao publicar. Código: " + response.code(), Toast.LENGTH_SHORT).show();
+                    novoPostLocal.sincronizado = true;
+                    db.postDao().atualizar(novoPostLocal);
                 }
+            } catch (Exception e) {
             }
-
-            @Override
-            public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
-                Toast.makeText(Publicar.this, "Erro de rede: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+        }).start();
     }
 
     @Override

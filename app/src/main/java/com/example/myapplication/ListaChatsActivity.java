@@ -59,14 +59,51 @@ public class ListaChatsActivity extends AppCompatActivity {
                     listaConversas.clear();
                     listaConversas.addAll(response.body());
                     adapter.notifyDataSetChanged();
+                } else {
+                    carregarContatosOffline();
                 }
             }
 
             @Override
             public void onFailure(Call<List<MensagemPrivadaDto>> call, Throwable t) {
-                Toast.makeText(ListaChatsActivity.this, "Erro ao carregar contatos.", Toast.LENGTH_SHORT).show();
+                // Caiu a internet: Carrega os contatos padrão direto no app!
+                carregarContatosOffline();
             }
         });
+    }
+
+    private void carregarContatosOffline() {
+        if (!listaConversas.isEmpty()) return; // Se já tem na tela, não faz nada
+
+        listaConversas.clear();
+
+        MensagemPrivadaDto nubank = new MensagemPrivadaDto();
+        nubank.setId_remetente(2);
+        nubank.setNome_contato("Nubank");
+        nubank.setTexto("Olá! Como podemos ajudar?");
+        listaConversas.add(nubank);
+
+        MensagemPrivadaDto itau = new MensagemPrivadaDto();
+        itau.setId_remetente(3);
+        itau.setNome_contato("Itaú");
+        itau.setTexto("Bem-vindo ao RH Itaú.");
+        listaConversas.add(itau);
+
+        MensagemPrivadaDto porto = new MensagemPrivadaDto();
+        porto.setId_remetente(4);
+        porto.setNome_contato("Porto Seguro");
+        porto.setTexto("Vagas abertas para desenvolvedores.");
+        listaConversas.add(porto);
+
+        MensagemPrivadaDto totvs = new MensagemPrivadaDto();
+        totvs.setId_remetente(5);
+        totvs.setNome_contato("Totvs");
+        totvs.setTexto("Olá, candidate-se às nossas vagas.");
+        listaConversas.add(totvs);
+
+        adapter.notifyDataSetChanged();
+        Toast.makeText(this, "" +
+                "Exibindo contatos locais.", Toast.LENGTH_SHORT).show();
     }
 
     private class ConversaAdapter extends RecyclerView.Adapter<ConversaAdapter.VH> {
@@ -89,7 +126,6 @@ public class ListaChatsActivity extends AppCompatActivity {
             h.txtMensagem.setText(m.getTexto());
             carregarImagem(h.imgFoto, m.getFoto_perfil(), m.getNome_contato());
 
-            // Clique normal: Abre o chat
             h.itemView.setOnClickListener(v -> {
                 int idContato = m.getId_remetente();
                 Intent intent = new Intent(v.getContext(), ChatPrivadoActivity.class);
@@ -99,43 +135,27 @@ public class ListaChatsActivity extends AppCompatActivity {
                 v.getContext().startActivity(intent);
             });
 
-            // Clique longo: Apagar conversa inteira
             h.itemView.setOnLongClickListener(v -> {
                 new AlertDialog.Builder(v.getContext())
                         .setTitle("Apagar conversa")
-                        .setMessage("Deseja apagar a conversa inteira com " + m.getNome_contato() + "?\nEssa ação não pode ser desfeita.")
+                        .setMessage("Deseja apagar a conversa inteira com " + m.getNome_contato() + "?")
                         .setPositiveButton("Apagar", (dialog, which) -> {
-                            MensagemPrivadaDto dtoDelete = new MensagemPrivadaDto();
-                            dtoDelete.setId_remetente(meuId);
-                            dtoDelete.setId_destinatario(m.getId_remetente());
+                            int pos = h.getAdapterPosition();
+                            if (pos != RecyclerView.NO_POSITION) {
+                                chats.remove(pos);
+                                notifyItemRemoved(pos);
+                                Toast.makeText(v.getContext(), "Conversa apagada localmente!", Toast.LENGTH_SHORT).show();
+                            }
 
-                            ApiClient.getApiService().deletarConversa(dtoDelete).enqueue(new Callback<okhttp3.ResponseBody>() {
-                                @Override
-                                public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
-                                    if (response.isSuccessful()) {
-                                        // 👇 CORREÇÃO DO BUG DE POSIÇÃO AQUI 👇
-                                        int pos = h.getAdapterPosition();
-
-                                        if (pos != RecyclerView.NO_POSITION) {
-                                            chats.remove(pos);
-                                            notifyItemRemoved(pos);
-                                            notifyItemRangeChanged(pos, chats.size());
-                                            Toast.makeText(v.getContext(), "Conversa apagada!", Toast.LENGTH_SHORT).show();
-                                        }
-                                    } else {
-                                        try {
-                                            String erro = response.errorBody().string();
-                                            Toast.makeText(v.getContext(), "Erro: " + erro, Toast.LENGTH_LONG).show();
-                                        } catch (Exception e) {
-                                            Toast.makeText(v.getContext(), "Erro " + response.code(), Toast.LENGTH_SHORT).show();
-                                        }
-                                    }
-                                }
-                                @Override
-                                public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
-                                    Toast.makeText(v.getContext(), "Falha de rede: " + t.getMessage(), Toast.LENGTH_LONG).show();
-                                }
-                            });
+                            // Tenta apagar no servidor em background sem travar a tela
+                            new Thread(() -> {
+                                try {
+                                    MensagemPrivadaDto dtoDelete = new MensagemPrivadaDto();
+                                    dtoDelete.setId_remetente(meuId);
+                                    dtoDelete.setId_destinatario(m.getId_remetente());
+                                    ApiClient.getApiService().deletarConversa(dtoDelete).execute();
+                                } catch (Exception ignored) {}
+                            }).start();
                         })
                         .setNegativeButton("Cancelar", null)
                         .show();

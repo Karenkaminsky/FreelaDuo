@@ -276,7 +276,6 @@ public class Comunidade extends AppCompatActivity {
         cartao.setOnLongClickListener(v -> {
             PopupMenu popup = new PopupMenu(Comunidade.this, cartao);
 
-            // Se for o canal de oportunidades, adiciona as opções extras
             if (canalSelecionado.equals("oportunidades")) {
                 popup.getMenu().add(1, 10, 1, "💬 Conversar no privado");
                 popup.getMenu().add(1, 11, 2, "🔗 Compartilhar vaga");
@@ -289,16 +288,16 @@ public class Comunidade extends AppCompatActivity {
 
             popup.setOnMenuItemClickListener(item -> {
                 int id = item.getItemId();
-                if (id == 10) { // Conversar no privado
+                if (id == 10) {
                     buscarEmpresaEIniciarChat(mensagem.nome, mensagem.texto);
                     return true;
-                } else if (id == 11) { // Compartilhar vaga
+                } else if (id == 11) {
                     android.content.Intent shareIntent = new android.content.Intent(android.content.Intent.ACTION_SEND);
                     shareIntent.setType("text/plain");
                     shareIntent.putExtra(android.content.Intent.EXTRA_TEXT, "Vaga no FreelaDuo: " + mensagem.texto);
                     startActivity(android.content.Intent.createChooser(shareIntent, "Compartilhar vaga via"));
                     return true;
-                } else if (id == 1) { // Copiar
+                } else if (id == 1) {
                     ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     ClipData clip = ClipData.newPlainText("Mensagem", mensagem.texto);
                     clipboard.setPrimaryClip(clip);
@@ -339,7 +338,6 @@ public class Comunidade extends AppCompatActivity {
                         String nomeBanco = c.getNome().toLowerCase();
                         String nomeMensagem = nomeEmpresa.toLowerCase();
 
-                        // Verifica se um nome contém o outro (para pegar "Albert Einstein" e "Hospital Albert Einstein")
                         if (nomeBanco.contains(nomeMensagem) || nomeMensagem.contains(nomeBanco)) {
                             Intent intent = new Intent(Comunidade.this, ChatPrivadoActivity.class);
                             intent.putExtra("id_contato", c.getId_usuario());
@@ -347,7 +345,6 @@ public class Comunidade extends AppCompatActivity {
                             intent.putExtra("foto_contato", c.getFoto_perfil());
                             intent.putExtra("texto_vaga", textoDaVaga);
                             startActivity(intent);
-
                             achou = true;
                             break;
                         }
@@ -355,14 +352,32 @@ public class Comunidade extends AppCompatActivity {
                 }
 
                 if (!achou) {
-                    Toast.makeText(Comunidade.this, "Empresa não encontrada na base.", Toast.LENGTH_LONG).show();
+                    abrirChatOffline(nomeEmpresa, textoDaVaga);
                 }
             }
             @Override
             public void onFailure(Call<List<ContatoDto>> call, Throwable t) {
-                Toast.makeText(Comunidade.this, "Erro de conexão.", Toast.LENGTH_SHORT).show();
+                abrirChatOffline(nomeEmpresa, textoDaVaga);
             }
         });
+    }
+
+    private void abrirChatOffline(String nomeEmpresa, String textoDaVaga) {
+        int idFixo = 1; // ID padrão
+        String nome = nomeEmpresa.toLowerCase();
+
+        if (nome.contains("nubank")) idFixo = 2;
+        else if (nome.contains("itau") || nome.contains("itaú")) idFixo = 3;
+        else if (nome.contains("porto")) idFixo = 4;
+        else if (nome.contains("totvs")) idFixo = 5;
+        else if (nome.contains("nvidia")) idFixo = 6;
+        else if (nome.contains("einstein") || nome.contains("albert")) idFixo = 7;
+
+        Intent intent = new Intent(Comunidade.this, ChatPrivadoActivity.class);
+        intent.putExtra("id_contato", idFixo);
+        intent.putExtra("nome_contato", nomeEmpresa);
+        intent.putExtra("texto_vaga", textoDaVaga);
+        startActivity(intent);
     }
 
     private void enviarMensagem() {

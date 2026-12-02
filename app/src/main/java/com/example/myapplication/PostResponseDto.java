@@ -27,4 +27,15 @@ public class PostResponseDto {
     public String getImagem_post() { return imagem_post; }
     public int getTotal_curtidas() { return total_curtidas; }
     public int getEu_curti() { return eu_curti; }
+
+    public void setId_post(int id_post) { this.id_post = id_post; }
+    public void setConteudo(String conteudo) { this.conteudo = conteudo; }
+    public void setData_postagem(String data_postagem) { this.data_postagem = data_postagem; }
+    public void setNome(String nome) { this.nome = nome; }
+    public void setTipo_conta(String tipo_conta) { this.tipo_conta = tipo_conta; }
+    public void setFoto_perfil(String foto_perfil) { this.foto_perfil = foto_perfil; }
+    public void setImagem_post(String imagem_post) { this.imagem_post = imagem_post; }
+    public void setTotal_curtidas(int total_curtidas) { this.total_curtidas = total_curtidas; }
+    public void setEu_curti(int eu_curti) { this.eu_curti = eu_curti; }
+
 }

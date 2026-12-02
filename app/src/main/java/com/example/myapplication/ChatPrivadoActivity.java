@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +30,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -77,7 +79,6 @@ public class ChatPrivadoActivity extends AppCompatActivity {
 
         fabEnviar.setOnClickListener(v -> enviarMensagem());
 
-        // Verifica se veio uma vaga da comunidade
         String textoVagaRecebido = getIntent().getStringExtra("texto_vaga");
         if (textoVagaRecebido != null && !textoVagaRecebido.isEmpty()) {
             edtMensagem.setText(textoVagaRecebido);
@@ -88,66 +89,154 @@ public class ChatPrivadoActivity extends AppCompatActivity {
     }
 
     private void carregarMensagens() {
-        ApiClient.getApiService().listarMensagensChat(meuId, contatoId).enqueue(new Callback<List<MensagemPrivadaDto>>() {
-            @Override
-            public void onResponse(Call<List<MensagemPrivadaDto>> call, Response<List<MensagemPrivadaDto>> response) {
-                if (response.isSuccessful() && response.body() != null) {
+        String salaId = "chat_" + contatoId;
+
+        new Thread(() -> {
+            AppDatabase db = AppDatabase.getInstance(this);
+            List<MessageEntity> msgsLocais = db.messageDao().getConversa(salaId);
+
+            runOnUiThread(() -> {
+                if (!msgsLocais.isEmpty()) {
                     listaMensagens.clear();
-                    listaMensagens.addAll(response.body());
-                    adapter.notifyDataSetChanged();
-                    if (!listaMensagens.isEmpty()) {
-                        recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
+                    for (MessageEntity m : msgsLocais) {
+                        MensagemPrivadaDto dto = new MensagemPrivadaDto();
+                        dto.setId_remetente(m.remetenteId);
+                        dto.setTexto(m.texto);
+                        dto.setId_destinatario(contatoId);
+                        listaMensagens.add(dto);
                     }
+                    adapter.notifyDataSetChanged();
+                    recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
                 }
-            }
-            @Override
-            public void onFailure(Call<List<MensagemPrivadaDto>> call, Throwable t) {
-                Toast.makeText(ChatPrivadoActivity.this, "Erro ao carregar.", Toast.LENGTH_SHORT).show();
-            }
-        });
+
+                ApiClient.getApiService().listarMensagensChat(meuId, contatoId).enqueue(new Callback<List<MensagemPrivadaDto>>() {
+                    @Override
+                    public void onResponse(Call<List<MensagemPrivadaDto>> call, Response<List<MensagemPrivadaDto>> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            listaMensagens.clear();
+                            listaMensagens.addAll(response.body());
+                            adapter.notifyDataSetChanged();
+                            if (!listaMensagens.isEmpty()) {
+                                recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
+                            }
+                        }
+                    }
+                    @Override
+                    public void onFailure(Call<List<MensagemPrivadaDto>> call, Throwable t) {
+                        // Offline silencioso
+                    }
+                });
+            });
+        }).start();
     }
 
     private void enviarMensagem() {
         String texto = edtMensagem.getText().toString().trim();
         if (texto.isEmpty()) return;
 
-        MensagemPrivadaDto novaMsg = new MensagemPrivadaDto();
-        novaMsg.setId_remetente(meuId);
-        novaMsg.setId_destinatario(contatoId);
-        novaMsg.setTexto(texto);
-
-        // Update otimista
-        listaMensagens.add(novaMsg);
-        adapter.notifyItemInserted(listaMensagens.size() - 1);
-        recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
         edtMensagem.setText("");
 
-        // Envia para o servidor
-        ApiClient.getApiService().enviarMensagemPrivada(novaMsg).enqueue(new Callback<okhttp3.ResponseBody>() {
-            @Override
-            public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+        new Thread(() -> {
+            AppDatabase db = AppDatabase.getInstance(this);
+            String salaId = "chat_" + contatoId;
+
+            MessageEntity msgLocal = new MessageEntity();
+            msgLocal.chatId = salaId;
+            msgLocal.remetenteId = meuId;
+            msgLocal.texto = texto;
+            msgLocal.timestamp = System.currentTimeMillis();
+            msgLocal.isRH = false;
+            msgLocal.sincronizado = false;
+            db.messageDao().inserir(msgLocal);
+
+            MensagemPrivadaDto novaMsgDto = new MensagemPrivadaDto();
+            novaMsgDto.setId_remetente(meuId);
+            novaMsgDto.setId_destinatario(contatoId);
+            novaMsgDto.setTexto(texto);
+
+            runOnUiThread(() -> {
+                listaMensagens.add(novaMsgDto);
+                adapter.notifyDataSetChanged();
+                recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
+            });
+
+            try {
+                // Vai esperar no máximo 3 segundos (por causa do ApiClient ajustado)
+                Response<okhttp3.ResponseBody> response = ApiClient.getApiService().enviarMensagemPrivada(novaMsgDto).execute();
+
                 if (response.isSuccessful()) {
+                    msgLocal.sincronizado = true;
+                    db.messageDao().atualizar(msgLocal);
 
-                    txtNomeContato.setText("Digitando...");
-                    txtNomeContato.setTextColor(Color.parseColor("#C084FC")); // Cor roxa
-
+                    runOnUiThread(() -> {
+                        txtNomeContato.setText("Digitando...");
+                        txtNomeContato.setTextColor(Color.parseColor("#C084FC"));
+                    });
                     new Handler(Looper.getMainLooper()).postDelayed(() -> {
                         txtNomeContato.setText(nomeContato);
-                        txtNomeContato.setTextColor(Color.parseColor("#FFFFFF")); // Volta pro branco
-                        carregarMensagens();
-                    }, 1000);
+                        txtNomeContato.setTextColor(Color.parseColor("#FFFFFF"));
+                        carregarMensagens(); // Busca a resposta oficial do PHP
+                    }, 1500);
 
                 } else {
-                    Toast.makeText(ChatPrivadoActivity.this, "Erro ao enviar.", Toast.LENGTH_SHORT).show();
+                    gerarRespostaRHLocal(); // Se o servidor der erro
                 }
+            } catch (Exception e) {
+                // Se a rede falhar (Offline), chama a resposta local
+                gerarRespostaRHLocal();
             }
-            @Override
-            public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
-                Toast.makeText(ChatPrivadoActivity.this, "Falha ao enviar.", Toast.LENGTH_SHORT).show();
-                listaMensagens.remove(novaMsg);
-                adapter.notifyDataSetChanged();
-            }
+        }).start();
+    }
+
+    private void gerarRespostaRHLocal() {
+        runOnUiThread(() -> {
+            txtNomeContato.setText("Digitando...");
+            txtNomeContato.setTextColor(Color.parseColor("#C084FC"));
         });
+
+        new Thread(() -> {
+            try { Thread.sleep(1500); } catch (InterruptedException ignored) {}
+
+            String[] respostas = {
+                    "Olá! Recebemos sua mensagem. Um recrutador responderá em breve. 😊",
+                    "Obrigado pelo contato! Sua solicitação foi registrada em nosso sistema.",
+                    "Estamos analisando seu perfil. Retornaremos com novidades em até 24h.",
+                    "Você pode enviar seu portfólio ou LinkedIn para agilizar a análise da sua candidatura.",
+                    "No momento estamos com processo seletivo aberto para sua área. Fique de olho no Feed!"
+            };
+            String textoRH = respostas[new Random().nextInt(respostas.length)];
+            String salaId = "chat_" + contatoId;
+
+            // Tenta salvar no banco, se der erro, ignora e mostra na tela do mesmo jeito
+            try {
+                AppDatabase db = AppDatabase.getInstance(this);
+                MessageEntity msgRH = new MessageEntity();
+                msgRH.chatId = salaId;
+                msgRH.remetenteId = contatoId;
+                msgRH.texto = textoRH;
+                msgRH.timestamp = System.currentTimeMillis();
+                msgRH.isRH = true;
+                msgRH.sincronizado = true;
+                db.messageDao().inserir(msgRH);
+            } catch (Exception e) {
+                Log.e("CHAT", "Erro ao salvar RH no Room: " + e.getMessage());
+            }
+
+            MensagemPrivadaDto dtoRH = new MensagemPrivadaDto();
+            dtoRH.setId_remetente(contatoId);
+            dtoRH.setId_destinatario(meuId);
+            dtoRH.setTexto(textoRH);
+
+            // Atualiza a tela na força
+            runOnUiThread(() -> {
+                txtNomeContato.setText(nomeContato);
+                txtNomeContato.setTextColor(Color.parseColor("#FFFFFF"));
+
+                listaMensagens.add(dtoRH);
+                adapter.notifyDataSetChanged();
+                recyclerMensagens.scrollToPosition(listaMensagens.size() - 1);
+            });
+        }).start();
     }
 
     private void confirmarExclusao(MensagemPrivadaDto msg) {
@@ -241,7 +330,6 @@ public class ChatPrivadoActivity extends AppCompatActivity {
             } catch (Exception e) {}
         }
 
-        // Se não tiver foto no banco, escolhe a foto certa pelo nome
         String nome = nomeEmpresa.toLowerCase();
         if (nome.contains("porto")) {
             imageView.setImageResource(R.drawable.porto);
@@ -256,7 +344,7 @@ public class ChatPrivadoActivity extends AppCompatActivity {
         } else if (nome.contains("nvidia")) {
             imageView.setImageResource(R.drawable.nvidia);
         } else {
-            imageView.setImageResource(R.drawable.logo); // Padrão
+            imageView.setImageResource(R.drawable.logo);
         }
     }
 }

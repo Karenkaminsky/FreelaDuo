@@ -1,35 +1,36 @@
 package com.example.myapplication.register;
 
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputFilter;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.content.Intent;
+import com.example.freeladuo.util.FormattersAndValidators;
 import com.example.myapplication.ApiClient;
+import com.example.myapplication.AppDatabase;
 import com.example.myapplication.RegisterRequestDto;
+import com.example.myapplication.R;
+import com.example.myapplication.UsuarioLocal;
+
+import java.util.Calendar;
+import java.util.regex.Pattern;
+
 import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-import com.example.freeladuo.util.FormattersAndValidators;
-import com.example.myapplication.R;
-
-import java.util.Calendar;
-import java.util.regex.Pattern;
-
 public class RegisterFreelancerActivity extends AppCompatActivity {
 
-    // Só os campos que ficaram no XML
     private EditText edtFreelancerName, edtBirthDate, edtCPF;
     private EditText edtEmail;
     private EditText edtPassword, edtConfirmPassword;
@@ -162,7 +163,17 @@ public class RegisterFreelancerActivity extends AppCompatActivity {
 
         btnRegister.setEnabled(false);
 
-        // Envia apenas o essencial para o banco
+        // ************* SALVA NO BANCO LOCAL (ROOM) PARA LOGIN OFFLINE *************
+        new Thread(() -> {
+            AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+            // Verifica se o email já existe no banco local antes de inserir
+            if (db.usuarioDao().fazerLogin(email, password) == null) {
+                db.usuarioDao().inserir(new UsuarioLocal(name, email, password));
+            }
+        }).start();
+        // ************* FIM DO BLOCO DO BANCO LOCAL *************
+
+        // Envia apenas o essencial para o banco online (API)
         RegisterRequestDto registerRequest = new RegisterRequestDto(
                 name,
                 email,
@@ -171,9 +182,9 @@ public class RegisterFreelancerActivity extends AppCompatActivity {
                 cpf.replaceAll("[^0-9]", "") // CPF limpo
         );
 
-        ApiClient.getApiService().cadastrarUsuario(registerRequest).enqueue(new retrofit2.Callback<okhttp3.ResponseBody>() {
+        ApiClient.getApiService().cadastrarUsuario(registerRequest).enqueue(new Callback<ResponseBody>() {
             @Override
-            public void onResponse(retrofit2.Call<okhttp3.ResponseBody> call, retrofit2.Response<okhttp3.ResponseBody> response) {
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
                 btnRegister.setEnabled(true);
                 if (response.isSuccessful()) {
                     Toast.makeText(RegisterFreelancerActivity.this, "Cadastro realizado com sucesso!", Toast.LENGTH_LONG).show();
@@ -183,14 +194,21 @@ public class RegisterFreelancerActivity extends AppCompatActivity {
                     startActivity(intent);
                     finish();
                 } else {
-                    Toast.makeText(RegisterFreelancerActivity.this, "Erro no cadastro. Verifique se o e-mail/CPF já existem.", Toast.LENGTH_LONG).show();
+                    // Mesmo se a API falhar (ex: e-mail já existe no online), o local foi salvo
+                    Toast.makeText(RegisterFreelancerActivity.this, "Erro no cadastro online. Verifique se o e-mail/CPF já existem.", Toast.LENGTH_LONG).show();
                 }
             }
 
             @Override
-            public void onFailure(retrofit2.Call<okhttp3.ResponseBody> call, Throwable t) {
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
                 btnRegister.setEnabled(true);
-                Toast.makeText(RegisterFreelancerActivity.this, "Falha de conexão: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+
+                // Se a internet cair, o cadastro local já foi feito, então podemos mandar o usuário logar
+                Toast.makeText(RegisterFreelancerActivity.this, "Sem internet, mas o cadastro foi salvo no celular! Faça o login.", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(RegisterFreelancerActivity.this, MainActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
             }
         });
     }

@@ -12,11 +12,13 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.ApiClient;
 import com.example.myapplication.ApiService;
+import com.example.myapplication.AppDatabase;
 import com.example.myapplication.FeedActivity;
 import com.example.myapplication.LoginRequestDto;
 import com.example.myapplication.LoginResponse;
 import com.example.myapplication.R;
 import com.example.myapplication.RegisterSelectionActivity;
+import com.example.myapplication.UsuarioLocal;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
@@ -97,74 +99,90 @@ public class MainActivity extends AppCompatActivity {
                 new SenhaRecup(MainActivity.this).mostrar();
             });
         }
+        new Thread(() -> {
+            AppDatabase db = AppDatabase.getInstance(this);
+            if (db.usuarioDao().listarTodos().isEmpty()) {
+                db.usuarioDao().inserir(new UsuarioLocal("Karen Teste", "karen@teste.com", "123"));
+            }
+        }).start();
+
     }
 
     private void realizarLogin() {
         String email = editEmail != null ? editEmail.getText().toString().trim() : "";
         String senha = editSenha != null ? editSenha.getText().toString().trim() : "";
 
-        // Validação dos campos
         if (TextUtils.isEmpty(email) || TextUtils.isEmpty(senha)) {
             Toast.makeText(this, "Preencha e-mail e senha!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // MELHORIA: Desativa o botão e mostra "Entrando..." enquanto espera o servidor
         btnLogin.setEnabled(false);
         btnLogin.setText("Entrando...");
 
-        // Cria o objeto que o Retrofit vai enviar no formato JSON
         LoginRequestDto loginData = new LoginRequestDto(email, senha);
-
         ApiService api = ApiClient.getApiService();
-        Call<LoginResponse> call = api.realizarLogin(loginData);
 
-        // Faz a chamada assíncrona para não travar a tela do app
-        call.enqueue(new Callback<LoginResponse>() {
+        // Tenta logar pela API primeiro
+        api.realizarLogin(loginData).enqueue(new Callback<LoginResponse>() {
             @Override
             public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
+                if (response.isSuccessful() && response.body() != null && "sucesso".equals(response.body().getStatus())) {
                     LoginResponse res = response.body();
 
-                    // O login.php retorna "sucesso" no status
-                    if ("sucesso".equals(res.getStatus())) {
-                        // Salva a sessão no celular
-                        SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
-                        pref.edit()
-                                .putBoolean("isLoggedIn", true)
-                                .putInt("user_id", res.getId_usuario())
-                                .putString("tipo_conta", res.getTipo_conta())
-                                .putString("nome", res.getNome())
-                                .apply();
+                    // Salva no SharedPreferences
+                    SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
+                    pref.edit()
+                            .putBoolean("isLoggedIn", true)
+                            .putInt("user_id", res.getId_usuario())
+                            .putString("tipo_conta", res.getTipo_conta())
+                            .putString("nome", res.getNome())
+                            .apply();
 
-                        Toast.makeText(MainActivity.this, "Login realizado com sucesso!", Toast.LENGTH_SHORT).show();
-                        redirecionarPorPerfil(res.getTipo_conta());
-                    } else {
-                        // Erro de senha/email tratado no PHP
-                        Toast.makeText(MainActivity.this, res.getMessage(), Toast.LENGTH_SHORT).show();
-
-                        // MELHORIA: Reativa o botão em caso de erro
-                        btnLogin.setEnabled(true);
-                        btnLogin.setText("Entrar na Conta");
-                    }
+                    Toast.makeText(MainActivity.this, "Login realizado (Online)!", Toast.LENGTH_SHORT).show();
+                    redirecionarPorPerfil(res.getTipo_conta());
                 } else {
-                    Toast.makeText(MainActivity.this, "E-mail ou senha incorretos.", Toast.LENGTH_SHORT).show();
-
-                    // MELHORIA: Reativa o botão em caso de erro
-                    btnLogin.setEnabled(true);
-                    btnLogin.setText("Entrar na Conta");
+                    // Se a API falhar na senha, tenta no banco local (Room)
+                    tentarLoginLocal(email, senha);
                 }
             }
 
             @Override
             public void onFailure(Call<LoginResponse> call, Throwable t) {
-                Toast.makeText(MainActivity.this, "Erro de conexão com o servidor: " + t.getMessage(), Toast.LENGTH_LONG).show();
-
-                // MELHORIA: Reativa o botão em caso de falha de rede
-                btnLogin.setEnabled(true);
-                btnLogin.setText("Entrar na Conta");
+                // Se a rede falhar (sem internet), tenta no banco local (Room)
+                Toast.makeText(MainActivity.this, "Sem internet. Tentando login offline...", Toast.LENGTH_SHORT).show();
+                tentarLoginLocal(email, senha);
             }
         });
+    }
+
+    //BUSCA NO BANCO LOCAL (ROOM)
+    private void tentarLoginLocal(String email, String senha) {
+        new Thread(() -> {
+            AppDatabase db = AppDatabase.getInstance(this);
+            UsuarioLocal usuario = db.usuarioDao().fazerLogin(email, senha);
+
+            runOnUiThread(() -> {
+                if (usuario != null) {
+                    // Login Offline deu certo!
+                    SharedPreferences pref = getSharedPreferences("FreelaDuoPrefs", MODE_PRIVATE);
+                    pref.edit()
+                            .putBoolean("isLoggedIn", true)
+                            .putInt("user_id", usuario.id)
+                            .putString("tipo_conta", "Freelancer") // Defina o tipo padrão
+                            .putString("nome", usuario.nome)
+                            .apply();
+
+                    Toast.makeText(MainActivity.this, "Login Offline realizado com sucesso!", Toast.LENGTH_SHORT).show();
+                    redirecionarPorPerfil("Freelancer");
+                } else {
+                    // Se não achar no banco local, avisa o erro
+                    btnLogin.setEnabled(true);
+                    btnLogin.setText("Entrar na Conta");
+                    Toast.makeText(MainActivity.this, "E-mail ou senha incorretos.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
     }
 
     // Redirecionamento conforme o perfil

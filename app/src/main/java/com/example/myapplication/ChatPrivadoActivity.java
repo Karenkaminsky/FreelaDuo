@@ -182,7 +182,8 @@ public class ChatPrivadoActivity extends AppCompatActivity {
                     gerarRespostaRHLocal(); // Se o servidor der erro
                 }
             } catch (Exception e) {
-                // Se a rede falhar (Offline), chama a resposta local
+                // Vai imprimir o erro no Logcat para sabermos o que é
+                android.util.Log.e("ERRO_CHAT", "Falha ao enviar: " + e.getMessage());
                 gerarRespostaRHLocal();
             }
         }).start();
